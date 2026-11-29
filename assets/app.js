@@ -20,6 +20,7 @@
       brand_subtitle: 'Decisiones con más certeza',
       nav_summary: 'Resumen',
       nav_map_decision: 'Mapa y Decisión',
+      nav_diesel: 'Costos Diésel',
       nav_new: 'Nueva decisión',
       nav_history: 'Historial',
       export: 'Exportar',
@@ -167,11 +168,36 @@
       rag_panel_title: 'Respaldo técnico verificado (ANAPO / CIAT / SENASAG)',
       recent_history_title: 'Últimas decisiones guardadas',
       no_recent_decisions: 'Sin decisiones guardadas aún.',
+      // Costos Diésel
+      diesel_eyebrow: 'COSTEO CONTABLE DETERMINÍSTICO · SANTA CRUZ',
+      diesel_title: 'Calculadora real de costos — Diésel a Bs 20,57/L',
+      exact_accounting_badge: 'Cálculo contable exacto',
+      diesel_card_heading: 'Simulador de impacto del combustible',
+      diesel_card_sub: 'Mira cuánto sube tu costo por pasada y cuánto pierdes si repites una labor por mal clima.',
+      sim_task_label: 'Tarea',
+      sim_op_spray: 'Pulverización (5,8 L/ha)',
+      sim_op_plant: 'Siembra directa (14,5 L/ha)',
+      sim_op_harvest: 'Cosecha (22,0 L/ha)',
+      sim_crop_soy: 'Soya (2,36 t/ha)',
+      sim_crop_maize: 'Maíz (4,60 t/ha)',
+      sim_passes_label: 'Pasadas / campaña',
+      sim_diesel_price: 'Precio diésel:',
+      preset_base: 'Antes Bs 9,80',
+      preset_sep: 'Sep 2026 Bs 17,95',
+      preset_now: 'Actual Bs 20,57',
+      preset_high: 'Escenario Bs 24,50',
+      sim_th_scenario: 'Escenario',
+      sim_th_diesel: 'Diésel (Bs/L)',
+      sim_th_fuel_pass: 'Solo diésel / pasada',
+      sim_th_pass: 'Costo total 1 pasada',
+      sim_th_season: 'Total campaña',
+      sim_th_fail: 'Pérdida si falla',
     },
     en: {
       brand_subtitle: 'Decisions with more certainty',
       nav_summary: 'Summary',
       nav_map_decision: 'Map & Decision',
+      nav_diesel: 'Diesel Costs',
       nav_new: 'New decision',
       nav_history: 'History',
       export: 'Export',
@@ -319,6 +345,30 @@
       rag_panel_title: 'Verified technical backing (ANAPO / CIAT / SENASAG)',
       recent_history_title: 'Recent saved decisions',
       no_recent_decisions: 'No saved decisions yet.',
+      // Diesel Costs
+      diesel_eyebrow: 'DETERMINISTIC ACCOUNTING · SANTA CRUZ',
+      diesel_title: 'Real cost calculator — Diesel at Bs 20.57/L',
+      exact_accounting_badge: 'Exact accounting math',
+      diesel_card_heading: 'Fuel shock impact simulator',
+      diesel_card_sub: 'See how much each field pass rises and what you lose if bad weather forces a repeat pass.',
+      sim_task_label: 'Task',
+      sim_op_spray: 'Spraying (5.8 L/ha)',
+      sim_op_plant: 'No-till planting (14.5 L/ha)',
+      sim_op_harvest: 'Harvesting (22.0 L/ha)',
+      sim_crop_soy: 'Soybean (2.36 t/ha)',
+      sim_crop_maize: 'Maize (4.60 t/ha)',
+      sim_passes_label: 'Passes / season',
+      sim_diesel_price: 'Diesel price:',
+      preset_base: 'Before Bs 9.80',
+      preset_sep: 'Sep 2026 Bs 17.95',
+      preset_now: 'Current Bs 20.57',
+      preset_high: 'Scenario Bs 24.50',
+      sim_th_scenario: 'Scenario',
+      sim_th_diesel: 'Diesel (Bs/L)',
+      sim_th_fuel_pass: 'Fuel only / pass',
+      sim_th_pass: 'Total 1 pass cost',
+      sim_th_season: 'Season total',
+      sim_th_fail: 'Failed pass loss',
     },
   };
 
@@ -1093,6 +1143,80 @@
     }
   }
 
+  function runDieselSimulator() {
+    const opEl = document.getElementById('simOp');
+    if (!opEl || !window.SczEngines) return;
+    const isEn = language === 'en';
+    const op = opEl.value;
+    const crop = document.getElementById('simCrop')?.value || 'soya';
+    const area = Math.max(1, Number(document.getElementById('simArea')?.value || 80));
+    const passes = Math.max(1, Number(document.getElementById('simPasses')?.value || 4));
+    const diesel = Math.max(5, Number(document.getElementById('simDiesel')?.value || 20.57));
+
+    const valEl = document.getElementById('simDieselVal');
+    if (valEl) valEl.textContent = `Bs ${diesel.toFixed(2)}/L`;
+
+    const data = window.SczEngines.simulateDieselShock({
+      operationType: op,
+      crop,
+      areaHa: area,
+      customDieselBs: diesel,
+      passesPerSeason: passes,
+      lang: language,
+    });
+
+    const curr = data.current_economics;
+    const targetScen = data.scenarios[3];
+    const kpiRow = document.getElementById('simKpiRow');
+    if (kpiRow) {
+      kpiRow.innerHTML = `
+        <article class="metric">
+          <span>${isEn ? `COST 1 PASS (${area} HA)` : `COSTO 1 PASADA (${area} HA)`}</span>
+          <strong class="mono-num">${fmtBs(curr.total_pass_cost_bs)}</strong>
+          <small>${curr.diesel.liters_total} ${isEn ? 'L of diesel per pass' : 'L de diésel por pasada'}</small>
+        </article>
+        <article class="metric alert">
+          <span>${isEn ? 'LOSS IF PASS FAILS' : 'PÉRDIDA SI PASADA FALLA'}</span>
+          <strong class="mono-num">${fmtBs(curr.failed_pass_loss_bs)}</strong>
+          <small>${isEn ? 'Rain wash-off, drift or bogging' : 'Lavado por lluvia, deriva o atascamiento'}</small>
+        </article>
+        <article class="metric accent">
+          <span>${isEn ? `SEASON TOTAL (${passes} PASSES)` : `COSTO TOTAL CAMPAÑA (${passes} PASADAS)`}</span>
+          <strong class="mono-num">${fmtBs(targetScen.season_total_bs)}</strong>
+          <small>${isEn ? `With diesel at Bs ${diesel.toFixed(2)}/L` : `Con diésel a Bs ${diesel.toFixed(2)}/L`}</small>
+        </article>
+        <article class="metric alert">
+          <span>${isEn ? 'DIESEL EXTRA COST VS BS 9.80/L' : 'SOBRECOSTO DIÉSEL VS BS 9,80/L'}</span>
+          <strong class="mono-num">+${fmtBs(data.season_diesel_shock_bs)}</strong>
+          <small>${isEn ? 'Direct fuel price adjustment impact' : 'Impacto directo del ajuste de combustible'}</small>
+        </article>
+      `;
+    }
+
+    const tbody = document.getElementById('simScenarioTable');
+    if (tbody) {
+      const namesEs = ['Base histórica', 'Ajuste Sep 2026', 'Actual Nov 2026', 'Escenario personalizado'];
+      const namesEn = ['Historical base', 'Sep 2026 adjustment', 'Current Nov 2026', 'Custom target'];
+      tbody.innerHTML = data.scenarios
+        .map(
+          (sc, idx) => `
+        <tr>
+          <td><strong>${(isEn ? namesEn : namesEs)[idx]}</strong></td>
+          <td class="mono-num">Bs ${Number(sc.diesel_bs).toFixed(2)}</td>
+          <td class="mono-num">${fmtBs(sc.diesel_only_bs)}</td>
+          <td class="mono-num"><strong>${fmtBs(sc.pass_cost_bs)}</strong></td>
+          <td class="mono-num">${fmtBs(sc.season_total_bs)}</td>
+          <td class="mono-num" style="color:var(--danger)">${fmtBs(sc.failed_pass_loss_bs)}</td>
+        </tr>`
+        )
+        .join('');
+    }
+
+    if (window.SczCharts) {
+      window.SczCharts.drawDieselShockChart(document.getElementById('dieselChart'), data.scenarios, language);
+    }
+  }
+
   function switchView(viewId) {
     document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === viewId));
     document.querySelectorAll('.nav-btn').forEach((button) => button.classList.toggle('active', button.dataset.view === viewId));
@@ -1103,6 +1227,7 @@
     if (viewId === 'dashboard') setTimeout(drawChart, 30);
     if (viewId === 'predictor' && fieldMap) setTimeout(() => fieldMap.invalidateSize(), 80);
     if (viewId === 'mapDecision') setTimeout(ensureSczInitialized, 40);
+    if (viewId === 'dieselCosts') setTimeout(runDieselSimulator, 40);
   }
 
   /* ==========================================================================
@@ -1153,6 +1278,9 @@
         renderSczParcelMeta();
         renderSczRecentDecisions();
         analyzeSczParcel();
+      }
+      if (document.getElementById('dieselCosts')?.classList.contains('active')) {
+        runDieselSimulator();
       }
     });
 
@@ -1347,6 +1475,28 @@
     document.getElementById('newParcelForm')?.addEventListener('submit', handleCreateSczParcel);
     document.getElementById('sczSaveLogBtn')?.addEventListener('click', saveCurrentSczDecisionToLog);
 
+    // Costos Diésel events
+    ['simOp', 'simCrop', 'simArea', 'simPasses', 'simDiesel'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        if (id === 'simDiesel') {
+          const val = Number(document.getElementById('simDiesel').value).toFixed(2);
+          document.querySelectorAll('[data-diesel-preset]').forEach((c) => {
+            c.classList.toggle('active', Number(c.getAttribute('data-diesel-preset')).toFixed(2) === val);
+          });
+        }
+        runDieselSimulator();
+      });
+    });
+    document.querySelectorAll('[data-diesel-preset]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('[data-diesel-preset]').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        const slider = document.getElementById('simDiesel');
+        if (slider) slider.value = chip.getAttribute('data-diesel-preset');
+        runDieselSimulator();
+      });
+    });
+
     window.addEventListener('resize', () => {
       if (document.getElementById('dashboard')?.classList.contains('active')) drawChart();
       if (fieldMap) setTimeout(() => fieldMap.invalidateSize(), 100);
@@ -1355,6 +1505,9 @@
         if (sczState.lastDecision?.weather?.hourly?.length && window.SczCharts) {
           window.SczCharts.drawWeather72hChart(document.getElementById('sczWeatherChart'), sczState.lastDecision.weather.hourly, language);
         }
+      }
+      if (document.getElementById('dieselCosts')?.classList.contains('active')) {
+        runDieselSimulator();
       }
     });
   }

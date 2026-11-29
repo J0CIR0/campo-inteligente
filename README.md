@@ -13,6 +13,9 @@ CampoInteligente ayuda a productores pequeños y medianos de soya a estimar rend
   - Mapa satelital geoespacial real con Leaflet local (`assets/vendor/leaflet`) y capas intercambiables: **Satélite (Esri World Imagery)**, **Mapa vial (OpenStreetMap)**, **Relieve (OpenTopoMap)** y **Lluvia NASA (GPM IMERG 30 min + celdas Open-Meteo)**.
   - Monitoreo de los 6 municipios productivos priorizados (**Montero, Warnes, San Julián, Pailón, Cuatro Cañadas y Yapacaní**), trazas de los ríos **Piraí, Grande y Yapacaní** con caudal fluvial real (**ECMWF GloFAS**) y 10 parcelas semilla + alta de nuevas parcelas con selección GPS sobre el mapa.
   - Decisión agronómica determinística por tarea (**Pulverizar, Sembrar, Cosechar**) con diésel parametrizable (Bs 20,57/L), Top 3 ventanas óptimas de 4 horas, gráfico horario 72 h (viento, temperatura, lluvia y límite 15 km/h SENASAG), telemetría agro-meteorológica (Delta-T Stull, VPD, humedad del suelo, ET₀ FAO), guardrails físicos obligatorios + EPP SENASAG y respaldo técnico verificable (18 guías ANAPO / CIAT / SENASAG / INIAF).
+- **Calculadora y Simulador de Costos Diésel (Bs 20,57/L)**:
+  - Cálculo contable 100% determinístico por tarea (**Pulverización 5,8 L/ha**, **Siembra directa 14,5 L/ha**, **Cosecha 22,0 L/ha**), cultivo (**Soya 2,36 t/ha**, **Maíz 4,60 t/ha**), hectáreas, número de pasadas por campaña y control deslizante de precio de diésel con atajos históricos (**Antes Bs 9,80**, **Sep 2026 Bs 17,95**, **Actual Bs 20,57**, **Escenario Bs 24,50**).
+  - Visualización de 4 KPIs (costo por pasada, pérdida si la pasada falla por mal clima, costo total de campaña y sobrecosto de combustible frente a Bs 9,80/L), gráfico comparativo en Canvas HTML5 y tabla comparativa por escenario.
 - Registro de campañas reales con variedad, área, rendimiento, lluvia y costo.
 - Modelo de regresión Ridge / FAOSTAT Bolivia para estimar rendimiento a partir de área, lluvia, costo y variedad.
 - Ajustes agronómicos por lluvia y temperatura.
@@ -110,3 +113,4 @@ Estas fuentes permiten comparar el clima proyectado con temporadas similares. La
 ## Registro de integración de avances
 
 1. **Mapa y Decisión por Parcela (Santa Cruz)**: Integración del módulo geoespacial Leaflet (Satélite/OSM/Relieve/Radar NASA GPM), hidrología real ECMWF GloFAS, clima horario 72 h Open-Meteo, guardrails SENASAG/FAO Delta-T, Top 3 ventanas óptimas, respaldo técnico ANAPO/CIAT y alta de parcelas con GPS adaptado a la interfaz oscura de CampoInteligente.
+2. **Costos Diésel (Calculadora y Simulador de Shock)**: Integración del simulador determinístico de costos por pasada y campaña (Bs 9,80 → Bs 17,95 → Bs 20,57 → Bs 24,50/L), KPIs de sobrecosto y pérdida por pasada fallida, gráfico comparativo Canvas y tabla de escenarios en la vista **Costos Diésel**.

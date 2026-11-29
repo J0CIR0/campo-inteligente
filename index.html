@@ -24,6 +24,7 @@
     <nav id="mainNav" class="main-nav" aria-label="Navegación principal">
       <button class="nav-btn active" data-view="dashboard" data-i18n="nav_summary">Resumen</button>
       <button class="nav-btn" data-view="mapDecision" data-i18n="nav_map_decision">Mapa y Decisión</button>
+      <button class="nav-btn" data-view="dieselCosts" data-i18n="nav_diesel">Costos Diésel</button>
       <button class="nav-btn" data-view="predictor" data-i18n="nav_new">Nueva decisión</button>
       <button class="nav-btn" data-view="history" data-i18n="nav_history">Historial</button>
     </nav>
@@ -360,7 +361,88 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- VISTA 3: MODELO PREDICTIVO (CAMPO INTELIGENTE ORIGINAL)          -->
+    <!-- VISTA 3: COSTOS DIÉSEL (CALCULADORA Y SIMULADOR DE SHOCK)        -->
+    <!-- ================================================================ -->
+    <section id="dieselCosts" class="view">
+      <div class="section-title">
+        <div>
+          <p class="eyebrow" data-i18n="diesel_eyebrow">COSTEO CONTABLE DETERMINÍSTICO · SANTA CRUZ</p>
+          <h1 data-i18n="diesel_title">Calculadora real de costos — Diésel a Bs 20,57/L</h1>
+        </div>
+        <span class="model-badge" data-i18n="exact_accounting_badge">Cálculo contable exacto</span>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="diesel_card_heading">Simulador de impacto del combustible</h2>
+            <p class="card-sub" data-i18n="diesel_card_sub">Mira cuánto sube tu costo por pasada y cuánto pierdes si repites una labor por mal clima.</p>
+          </div>
+        </div>
+
+        <div class="sim-controls">
+          <label class="field">
+            <span data-i18n="sim_task_label">Tarea</span>
+            <select id="simOp">
+              <option value="pulverizacion" data-i18n="sim_op_spray">Pulverización (5,8 L/ha)</option>
+              <option value="siembra" data-i18n="sim_op_plant">Siembra directa (14,5 L/ha)</option>
+              <option value="cosecha" data-i18n="sim_op_harvest">Cosecha (22,0 L/ha)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="crop">Cultivo</span>
+            <select id="simCrop">
+              <option value="soya" data-i18n="sim_crop_soy">Soya (2,36 t/ha)</option>
+              <option value="maiz" data-i18n="sim_crop_maize">Maíz (4,60 t/ha)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="hectares">Hectáreas</span>
+            <input id="simArea" type="number" min="5" max="2000" value="80" class="mono-num">
+          </label>
+          <label class="field">
+            <span data-i18n="sim_passes_label">Pasadas / campaña</span>
+            <input id="simPasses" type="number" min="1" max="12" value="4" class="mono-num">
+          </label>
+          <label class="field">
+            <span><span data-i18n="sim_diesel_price">Precio diésel:</span> <strong id="simDieselVal" class="mono-num" style="color:var(--lime)">Bs 20.57/L</strong></span>
+            <input id="simDiesel" type="range" min="9.80" max="30.00" step="0.01" value="20.57">
+          </label>
+        </div>
+
+        <div class="preset-row mt-sm">
+          <button type="button" class="muni-chip" data-diesel-preset="9.80" data-i18n="preset_base">Antes Bs 9,80</button>
+          <button type="button" class="muni-chip" data-diesel-preset="17.95" data-i18n="preset_sep">Sep 2026 Bs 17,95</button>
+          <button type="button" class="muni-chip active" data-diesel-preset="20.57" data-i18n="preset_now">Actual Bs 20,57</button>
+          <button type="button" class="muni-chip" data-diesel-preset="24.50" data-i18n="preset_high">Escenario Bs 24,50</button>
+        </div>
+
+        <div id="simKpiRow" class="metric-grid mt-md"></div>
+
+        <div class="chart-frame mt-md">
+          <canvas id="dieselChart" width="1080" height="275" aria-label="Costos según precio de diésel"></canvas>
+        </div>
+
+        <div class="table-wrap mt-md">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="sim_th_scenario">Escenario</th>
+                <th data-i18n="sim_th_diesel">Diésel (Bs/L)</th>
+                <th data-i18n="sim_th_fuel_pass">Solo diésel / pasada</th>
+                <th data-i18n="sim_th_pass">Costo total 1 pasada</th>
+                <th data-i18n="sim_th_season">Total campaña</th>
+                <th data-i18n="sim_th_fail">Pérdida si falla</th>
+              </tr>
+            </thead>
+            <tbody id="simScenarioTable"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 4: MODELO PREDICTIVO (CAMPO INTELIGENTE ORIGINAL)          -->
     <!-- ================================================================ -->
     <section id="predictor" class="view">
       <div class="section-title">

@@ -502,10 +502,20 @@ dialog form { padding: 24px; }
 .rag-item-head, .history-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rag-excerpt { margin: 8px 0 0; color: #c7d6cd; font-size: 12.5px; line-height: 1.5; }
 
+/* Simulador Costos Diésel */
+.sim-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* Responsive */
 @media (max-width: 1120px) {
   .scz-workbench { grid-template-columns: 1fr; }
   .split-2, .split-evidence { grid-template-columns: 1fr; }
+  .sim-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 980px) {
@@ -548,7 +558,7 @@ dialog form { padding: 24px; }
   .card { padding: 16px; }
   .section-title h1 { font-size: 26px; }
   .model-badge { display: none; }
-  .crop-grid, .form-grid-2, .scz-selector-grid, .quick-3 { grid-template-columns: 1fr; }
+  .crop-grid, .form-grid-2, .scz-selector-grid, .quick-3, .sim-controls { grid-template-columns: 1fr; }
   .scz-map-stage { height: 320px; }
   #fieldMap { height: 260px; }
   .results-column { display: flex; }
