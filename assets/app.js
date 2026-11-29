@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'campoInteligente.records.v2';
+  const STORAGE_KEY = 'campoInteligente.records.v3';
   const SCENARIO_KEY = 'campoInteligente.scenarios.v2';
   const LANGUAGE_KEY = 'campoInteligente.language';
   const USER_PARCELS_KEY = 'campoInteligente.sczParcels.v1';
@@ -49,14 +49,30 @@
     sorghum: () => t('crop_sorghum'),
   };
 
-  const seedRecords = [
-    { season: '2022', crop: 'soybeans', area: 80, yield: 2.8, cost: 1180 },
-    { season: '2023', crop: 'soybeans', area: 120, yield: 3.1, cost: 1250 },
-    { season: '2024', crop: 'soybeans', area: 95, yield: 3.35, cost: 1320 },
-    { season: '2025', crop: 'soybeans', area: 140, yield: 3.55, cost: 1380 },
-    { season: '2026', crop: 'soybeans', area: 110, yield: 3.42, cost: 1365 },
-  ];
-  const records = () => read(STORAGE_KEY, seedRecords);
+  function computeSoyCycleCostPerHa(dieselBs) {
+    if (!window.SczEngines) return Math.round(2495 + 59.7 * dieselBs);
+    const plant = window.SczEngines.calculateOperationEconomics({ operationType: 'siembra', crop: 'soya', areaHa: 1, dieselOverrideBs: dieselBs });
+    const spray = window.SczEngines.calculateOperationEconomics({ operationType: 'pulverizacion', crop: 'soya', areaHa: 1, dieselOverrideBs: dieselBs });
+    const harvest = window.SczEngines.calculateOperationEconomics({ operationType: 'cosecha', crop: 'soya', areaHa: 1, dieselOverrideBs: dieselBs });
+    return Math.round(plant.cost_per_ha_bs + spray.cost_per_ha_bs * 4 + harvest.cost_per_ha_bs);
+  }
+
+  function buildOfficialSeedRecords() {
+    const fao = Array.isArray(window.BoliviaCropTraining) ? window.BoliviaCropTraining : [];
+    const faoByYear = Object.fromEntries(fao.map((row) => [Number(row.y), Number(row.h)]));
+    const baseCycleCost = computeSoyCycleCostPerHa(window.SczData?.DIESEL_BASE_BS ?? 9.8);
+    const currentCycleCost = computeSoyCycleCostPerHa(window.SczData?.DIESEL_NOV_2026_BS ?? 20.57);
+
+    return [
+      { season: '2021', crop: 'soybeans', area: 647, areaLabel: 'Bolivia (FAOSTAT)', yield: Number((faoByYear[2021] ?? 2.32).toFixed(2)), cost: baseCycleCost, source: 'FAOSTAT Bolivia', official: true, reviewed: true },
+      { season: '2022', crop: 'soybeans', area: 647, areaLabel: 'Bolivia (FAOSTAT)', yield: Number((faoByYear[2022] ?? 2.27).toFixed(2)), cost: baseCycleCost, source: 'FAOSTAT Bolivia', official: true, reviewed: true },
+      { season: '2023', crop: 'soybeans', area: 647, areaLabel: 'Bolivia (FAOSTAT)', yield: Number((faoByYear[2023] ?? 2.01).toFixed(2)), cost: baseCycleCost, source: 'FAOSTAT Bolivia', official: true, reviewed: true },
+      { season: '2024', crop: 'soybeans', area: 647, areaLabel: 'Sequía 23–24 (FAOSTAT)', yield: Number((faoByYear[2024] ?? 1.91).toFixed(2)), cost: baseCycleCost, source: 'FAOSTAT / ANAPO', official: true, reviewed: true },
+      { season: '2025–2026', crop: 'soybeans', area: 1289500, areaLabel: '1.289.500 ha (SCZ)', yield: 2.36, cost: currentCycleCost, source: 'ANAPO Verano 25–26', official: true, reviewed: true },
+    ];
+  }
+
+  const records = () => read(STORAGE_KEY, buildOfficialSeedRecords());
 
   function showToast(message, type = 'ok') {
     const toast = document.getElementById('toast');
@@ -98,6 +114,8 @@
       renderSczMapInfoStrip();
       renderSczParcelMeta();
       renderSczRecentDecisions();
+    }
+    if (document.getElementById('sczVerdictCard')) {
       analyzeSczParcel();
     }
     if (document.getElementById('dieselCosts')?.classList.contains('active')) {
@@ -109,91 +127,310 @@
     }
   }
 
+  function getOfficialYieldSeries() {
+    const fao = Array.isArray(window.BoliviaCropTraining)
+      ? window.BoliviaCropTraining.filter((r) => Number(r.y) >= 2018).map((r) => ({
+          label: String(r.y),
+          yield: Number(Number(r.h).toFixed(2)),
+          isDrought: Number(r.y) === 2024,
+          isHighlight: false,
+        }))
+      : [
+          { label: '2021', yield: 2.32, isDrought: false, isHighlight: false },
+          { label: '2022', yield: 2.27, isDrought: false, isHighlight: false },
+          { label: '2023', yield: 2.01, isDrought: false, isHighlight: false },
+          { label: '2024', yield: 1.91, isDrought: true, isHighlight: false },
+        ];
+
+    const series = [
+      ...fao,
+      { label: '25–26', yield: 2.36, isDrought: false, isHighlight: true },
+    ];
+
+    const userCustom = records().filter((r) => !r.official);
+    userCustom.slice(-2).forEach((r) => {
+      series.push({ label: String(r.season), yield: Number(number(r.yield).toFixed(2)), isDrought: false, isHighlight: true });
+    });
+    return series;
+  }
+
   function drawChart() {
     const canvas = document.getElementById('yieldChart');
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const data = records().slice(-7);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(320, rect.width * 2);
-    canvas.height = 600;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const pad = 70;
-    const top = 30;
-    const width = canvas.width - pad * 2;
-    const height = 470;
-    ctx.strokeStyle = '#2a3a33';
-    ctx.lineWidth = 2;
-    for (let i = 0; i <= 4; i++) {
-      const y = top + (height * i) / 4;
-      ctx.beginPath();
-      ctx.moveTo(pad, y);
-      ctx.lineTo(canvas.width - pad, y);
-      ctx.stroke();
-    }
+    const width = Math.max(300, Math.round(rect.width || 720));
+    const height = 270;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.height = `${height}px`;
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.fillStyle = '#0f1a17';
+    ctx.fillRect(0, 0, width, height);
+
+    const data = getOfficialYieldSeries();
     if (!data.length) return;
-    ctx.strokeStyle = '#c7df78';
-    ctx.lineWidth = 8;
+
+    const pad = { top: 28, right: 24, bottom: 38, left: 48 };
+    const plotW = width - pad.left - pad.right;
+    const plotH = height - pad.top - pad.bottom;
+
+    const minY = Math.max(0, Math.floor((Math.min(...data.map((d) => d.yield)) - 0.35) * 2) / 2);
+    const maxY = Math.max(2.8, Math.ceil((Math.max(...data.map((d) => d.yield)) + 0.35) * 2) / 2);
+    const xAt = (i) => pad.left + (data.length === 1 ? plotW / 2 : (plotW * i) / (data.length - 1));
+    const yAt = (v) => pad.top + plotH - ((v - minY) / Math.max(0.5, maxY - minY)) * plotH;
+
+    // Grid horizontal + eje Y (t/ha)
+    ctx.strokeStyle = '#24352d';
+    ctx.lineWidth = 1;
+    ctx.font = '11px "DM Sans", sans-serif';
+    ctx.fillStyle = '#9aaba2';
+    for (let g = 0; g <= 4; g++) {
+      const val = minY + ((maxY - minY) * g) / 4;
+      const y = yAt(val);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + plotW, y);
+      ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillText(`${val.toFixed(1)}`, pad.left - 8, y + 4);
+    }
+
+    // Área suave bajo curva
     ctx.beginPath();
-    data.forEach((record, i) => {
-      const x = pad + (data.length === 1 ? width / 2 : (width * i) / (data.length - 1));
-      const y = top + height - (number(record.yield) / 5) * height;
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    data.forEach((pt, i) => {
+      const x = xAt(i);
+      const y = yAt(pt.yield);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(xAt(data.length - 1), pad.top + plotH);
+    ctx.lineTo(xAt(0), pad.top + plotH);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(199, 223, 120, 0.1)';
+    ctx.fill();
+
+    // Curva principal
+    ctx.strokeStyle = '#c7df78';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    data.forEach((pt, i) => {
+      const x = xAt(i);
+      const y = yAt(pt.yield);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
     });
     ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.font = '20px DM Sans';
-    data.forEach((record, i) => {
-      const x = pad + (data.length === 1 ? width / 2 : (width * i) / (data.length - 1));
-      const y = top + height - (number(record.yield) / 5) * height;
-      ctx.fillStyle = '#c7df78';
+
+    // Puntos + etiquetas de valor + años
+    data.forEach((pt, i) => {
+      const x = xAt(i);
+      const y = yAt(pt.yield);
+      const color = pt.isDrought ? '#ff8a7a' : pt.isHighlight ? '#c7df78' : '#7dd3fc';
+
+      ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc(x, y, 12, 0, Math.PI * 2);
+      ctx.arc(x, y, pt.isHighlight || pt.isDrought ? 5.5 : 4.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#9aaba2';
-      ctx.fillText(record.season, x, canvas.height - 35);
+
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 10.5px "DM Sans", sans-serif';
+      ctx.fillStyle = pt.isDrought ? '#ff9b86' : '#edf5ef';
+      ctx.fillText(pt.yield.toFixed(2), x, y - 10);
+
+      ctx.font = '11px "DM Sans", sans-serif';
+      ctx.fillStyle = pt.isHighlight ? '#c7df78' : '#9aaba2';
+      ctx.fillText(pt.label, x, height - 12);
     });
   }
 
   function renderHistory() {
     const tbody = document.getElementById('historyTable');
-    if (!tbody) return;
-    tbody.innerHTML = records()
-      .slice()
-      .reverse()
-      .map(
-        (record) =>
-          `<tr><td><strong>${record.season}</strong></td><td>${cropNames[record.crop] ? cropNames[record.crop]() : record.crop || 'Soya'}</td><td>${record.area}</td><td>${number(record.yield).toFixed(2)} t/ha</td><td>${currency(record.cost)}</td><td><span class="status ${record.reviewed ? 'approved' : 'review'}">${record.reviewed ? t('reviewed') : t('pending')}</span></td></tr>`
-      )
+    if (tbody) {
+      tbody.innerHTML = records()
+        .slice()
+        .reverse()
+        .map((record) => {
+          const areaDisplay = record.areaLabel
+            ? record.areaLabel
+            : `${Number(record.area).toLocaleString(language === 'es' ? 'es-BO' : 'en-US')} ha`;
+          const statusLabel = record.source || (record.reviewed ? t('reviewed') : t('pending'));
+          return `<tr><td><strong>${record.season}</strong></td><td>${cropNames[record.crop] ? cropNames[record.crop]() : record.crop || 'Soya'}</td><td>${areaDisplay}</td><td class="mono-num"><strong>${number(record.yield).toFixed(2)} t/ha</strong></td><td class="mono-num">${currency(record.cost)}</td><td><span class="status ${record.reviewed ? 'approved' : 'review'}">${statusLabel}</span></td></tr>`;
+        })
+        .join('');
+    }
+
+    const logBox = document.getElementById('historyDecisionLog');
+    if (logBox) {
+      const logs = read(DECISION_LOG_KEY, []);
+      if (!logs.length) {
+        logBox.innerHTML = `<p class="muted small">${t('no_recent_decisions')}</p>`;
+      } else {
+        logBox.innerHTML = logs
+          .slice(0, 12)
+          .map(
+            (r) => `
+          <div class="history-item">
+            <div class="history-item-head">
+              <strong>${r.parcel_name}</strong>
+              <span class="badge ${r.verdict === 'ACTUAR_AHORA' ? 'badge-go' : r.verdict === 'ESPERAR_VENTANA' ? 'badge-wait' : 'badge-stop'}">${r.verdict}</span>
+            </div>
+            <div class="muted small mt-sm">${r.municipality_name} (${r.operation_type}) · ${language === 'en' ? 'Pass' : 'Pasada'}: <strong class="mono-num">${fmtBs(r.pass_cost_bs)}</strong> · ${language === 'en' ? 'Protected' : 'Ahorro'}: <strong class="mono-num" style="color:var(--lime)">${fmtBs(r.savings_bs)}</strong> · ${r.created_at || ''}</div>
+          </div>`
+          )
+          .join('');
+      }
+    }
+  }
+
+  function renderDashboardMunicipalities() {
+    const grid = document.getElementById('dashMuniGrid');
+    if (!grid || !sczState.municipalities.length) return;
+    const isEn = language === 'en';
+    grid.innerHTML = sczState.municipalities
+      .map((m) => {
+        const parcelsInMuni = sczState.parcels.filter((p) => Number(p.municipality_id) === Number(m.id));
+        const totalHa = parcelsInMuni.reduce((sum, p) => sum + Number(p.area_ha || 0), 0);
+        const wind = m.current_wind_kmh != null ? Number(m.current_wind_kmh) : null;
+        const temp = m.current_temp_c != null ? Number(m.current_temp_c) : null;
+        const dotCls = wind !== null && wind > 15 ? 'danger' : m.flood_risk_level === 'alto' ? 'warn' : 'ok';
+        const weatherTxt =
+          temp !== null ? `${temp.toFixed(0)} °C · ${wind.toFixed(0)} km/h` : `${m.avg_soy_yield_tha.toFixed(2)} t/ha`;
+        return `
+        <button type="button" class="dash-muni-card" data-jump-muni="${m.slug}">
+          <div class="dash-muni-top">
+            <strong>${m.name}</strong>
+            <span class="dash-muni-dot ${dotCls}"></span>
+          </div>
+          <div class="dash-muni-temp mono-num">${weatherTxt}</div>
+          <div class="dash-muni-meta">
+            ${parcelsInMuni.length} ${isEn ? 'parcels' : 'parcelas'} · ${totalHa.toFixed(0)} ha<br>
+            ${m.river_basin}
+          </div>
+        </button>`;
+      })
       .join('');
+
+    grid.querySelectorAll('[data-jump-muni]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slug = btn.getAttribute('data-jump-muni');
+        switchView('mapDecision');
+        setTimeout(() => selectSczMunicipality(slug), 120);
+      });
+    });
   }
 
   function renderDashboard() {
     const areaEl = document.getElementById('metricArea');
     if (!areaEl) return;
-    const data = records();
-    const area = data.reduce((sum, record) => sum + number(record.area), 0);
-    const avgYield = mean(data.map((record) => number(record.yield)));
-    const avgCost = mean(data.map((record) => number(record.cost)));
-    areaEl.textContent = `${area.toLocaleString(language === 'es' ? 'es-BO' : 'en-US')} ha`;
-    document.getElementById('metricYield').textContent = avgYield ? avgYield.toFixed(2) : '—';
-    document.getElementById('metricCost').textContent = avgCost ? currency(avgCost) : '—';
-    document.getElementById('metricConfidence').textContent = data.length >= 5 ? '82%' : '58%';
-    document.getElementById('metricStatus').textContent =
-      data.length >= 5
-        ? language === 'es'
-          ? 'nivel recomendado'
-          : 'recommended level'
-        : language === 'es'
-        ? 'datos limitados'
-        : 'limited data';
+    const isEn = language === 'en';
+    const totalHa = sczState.parcels.reduce((sum, p) => sum + Number(p.area_ha || 0), 0);
+    const parcelCount = sczState.parcels.length;
+    const muniCount = sczState.municipalities.length || 6;
+
+    const fao2024 = Array.isArray(window.BoliviaCropTraining)
+      ? Number(window.BoliviaCropTraining[window.BoliviaCropTraining.length - 1]?.h ?? 1.91)
+      : 1.91;
+    const activeDiesel = Number(sczState.activeDieselBs || window.SczData?.DIESEL_NOV_2026_BS || 20.57);
+    const sprayEcon = window.SczEngines
+      ? window.SczEngines.calculateOperationEconomics({
+          operationType: 'pulverizacion',
+          crop: 'soya',
+          areaHa: 1,
+          dieselOverrideBs: activeDiesel,
+          lang: language,
+        })
+      : { cost_per_ha_bs: 484.31, diesel: { shock_pct_vs_base: 109.9 } };
+
+    areaEl.textContent = `${Math.round(totalHa).toLocaleString(isEn ? 'en-US' : 'es-BO')} ha`;
+    const areaSub = document.getElementById('metricAreaSub');
+    if (areaSub) {
+      areaSub.textContent = isEn
+        ? `${parcelCount} parcels · ${muniCount} SCZ municipalities`
+        : `${parcelCount} parcelas · ${muniCount} municipios SCZ`;
+    }
+
+    document.getElementById('metricYield').textContent = `${isEn ? '2.36' : '2,36'} t/ha`;
+    const yieldSub = document.getElementById('metricYieldSub');
+    if (yieldSub) {
+      yieldSub.textContent = isEn
+        ? `ANAPO 2025–2026 · FAOSTAT 2024: ${fao2024.toFixed(2)} t/ha`
+        : `ANAPO 2025–2026 · FAOSTAT 2024: ${fao2024.toFixed(2).replace('.', ',')} t/ha`;
+    }
+
+    document.getElementById('metricCost').textContent = `Bs ${activeDiesel.toFixed(2)}/L`;
+    const costSub = document.getElementById('metricCostSub');
+    if (costSub) {
+      costSub.textContent = isEn
+        ? `Soy spray: ${fmtBs(sprayEcon.cost_per_ha_bs)}/ha (+${sprayEcon.diesel.shock_pct_vs_base}%)`
+        : `Pulverización soya: ${fmtBs(sprayEcon.cost_per_ha_bs)}/ha (+${sprayEcon.diesel.shock_pct_vs_base}%)`;
+    }
+
+    const offline = isOfflineMode();
+    const ragCount = window.SczData?.RAG_CORPUS?.length || 18;
+    const pendingCount = Number(document.getElementById('syncQueueCount')?.textContent || 0);
+    document.getElementById('metricConfidence').textContent = offline
+      ? 'Offline · Edge AI'
+      : isEn
+      ? `Online · ${ragCount} guides`
+      : `En línea · ${ragCount} guías`;
+    document.getElementById('metricStatus').textContent = isEn
+      ? `${pendingCount} pending sync · ANAPO / CIAT / SENASAG`
+      : `${pendingCount} pendientes · ANAPO / CIAT / SENASAG`;
+
     renderHistory();
     drawChart();
-    const decisionLogs = read(DECISION_LOG_KEY, []);
-    const scenarios = read(SCENARIO_KEY, []);
+    renderDashboardMunicipalities();
+
+    // Tarjeta de Decisión Activa / Plan Recomendado (conectada en tiempo real a Mapa y Decisión)
     const lastRec = document.getElementById('lastRecommendation');
+    const badge = document.getElementById('dashVerdictBadge');
+    const liveDec = sczState.lastDecision;
+    const decisionLogs = read(DECISION_LOG_KEY, []);
+
     if (lastRec) {
-      if (decisionLogs.length) {
+      if (liveDec) {
+        const verdictLabel =
+          liveDec.verdict === 'ACTUAR_AHORA'
+            ? t('verdict_act')
+            : liveDec.verdict === 'ESPERAR_VENTANA'
+            ? t('verdict_wait')
+            : t('verdict_block');
+        const badgeCls =
+          liveDec.verdict === 'ACTUAR_AHORA' ? 'badge-go' : liveDec.verdict === 'ESPERAR_VENTANA' ? 'badge-wait' : 'badge-stop';
+        const bestWin = liveDec.guardrails?.top_windows?.[0];
+        if (badge) {
+          badge.className = `badge ${badgeCls}`;
+          badge.textContent = verdictLabel;
+        }
+        lastRec.className = 'recommendation';
+        lastRec.innerHTML = `
+          <strong>${liveDec.parcel?.name || 'Parcela SCZ'}</strong>
+          <p>${liveDec.ai_guidance?.headline || ''}</p>
+          <div class="dash-rec-metrics">
+            <div class="dash-rec-box">
+              <span>${t('qn_window_label')}</span>
+              <strong>${bestWin ? `${bestWin.start_label} – ${String(bestWin.end_label).slice(-5)}` : isEn ? 'Now' : 'Ahora'}</strong>
+            </div>
+            <div class="dash-rec-box">
+              <span>${t('qn_cost_label')}</span>
+              <strong class="mono-num">${fmtBs(liveDec.economics?.total_pass_cost_bs)}</strong>
+            </div>
+            <div class="dash-rec-box">
+              <span>${t('qn_savings_label')}</span>
+              <strong class="mono-num" style="color:var(--lime)">${fmtBs(liveDec.economics?.potential_savings_bs)}</strong>
+            </div>
+            <div class="dash-rec-box">
+              <span>${t('confidence_label')}</span>
+              <strong class="mono-num">${liveDec.confidence?.total ?? 92}%</strong>
+            </div>
+          </div>
+        `;
+      } else if (decisionLogs.length) {
         const latest = decisionLogs[0];
         const verdictLabel =
           latest.verdict === 'ACTUAR_AHORA'
@@ -201,12 +438,12 @@
             : latest.verdict === 'ESPERAR_VENTANA'
             ? t('verdict_wait')
             : t('verdict_block');
+        if (badge) {
+          badge.className = `badge ${latest.verdict === 'ACTUAR_AHORA' ? 'badge-go' : latest.verdict === 'ESPERAR_VENTANA' ? 'badge-wait' : 'badge-stop'}`;
+          badge.textContent = verdictLabel;
+        }
         lastRec.className = 'recommendation';
-        lastRec.innerHTML = `<strong>${latest.parcel_name}</strong><p>${verdictLabel} · ${fmtBs(latest.pass_cost_bs)}</p><small>${latest.municipality_name} (${latest.operation_type}) · ${language === 'en' ? 'Protected' : 'Ahorro'}: ${fmtBs(latest.savings_bs)}</small>`;
-      } else if (scenarios.length) {
-        const latest = scenarios[0];
-        lastRec.className = 'recommendation';
-        lastRec.innerHTML = `<strong>${number(latest.yield).toFixed(2)} t/ha</strong><p>${t('analyzed')} · ${currency(latest.cost)}</p><small>${latest.status}</small>`;
+        lastRec.innerHTML = `<strong>${latest.parcel_name}</strong><p>${verdictLabel} · ${fmtBs(latest.pass_cost_bs)}</p><small>${latest.municipality_name} (${latest.operation_type}) · ${isEn ? 'Protected' : 'Ahorro'}: ${fmtBs(latest.savings_bs)}</small>`;
       }
     }
   }
@@ -277,6 +514,7 @@
      ========================================================================== */
   const sczState = {
     fieldOfflineMode: false,
+    activeDieselBs: 20.57,
     municipalities: [],
     parcels: [],
     selectedMuniSlug: 'all',
@@ -316,6 +554,22 @@
     }
     if (sczMapEngine) {
       sczMapEngine.setOfflineState(offline);
+    }
+    if (document.getElementById('metricConfidence')) {
+      const ragCount = window.SczData?.RAG_CORPUS?.length || 18;
+      const pendingCount = Number(document.getElementById('syncQueueCount')?.textContent || 0);
+      document.getElementById('metricConfidence').textContent = offline
+        ? 'Offline · Edge AI'
+        : language === 'en'
+        ? `Online · ${ragCount} guides`
+        : `En línea · ${ragCount} guías`;
+      const st = document.getElementById('metricStatus');
+      if (st) {
+        st.textContent =
+          language === 'en'
+            ? `${pendingCount} pending sync · ANAPO / CIAT / SENASAG`
+            : `${pendingCount} pendientes · ANAPO / CIAT / SENASAG`;
+      }
     }
   }
 
@@ -447,6 +701,7 @@
     const statEl = document.getElementById('offlineQueueStat');
     if (countEl) countEl.textContent = String(pending.length);
     if (statEl) statEl.textContent = isEn ? `${pending.length} records` : `${pending.length} registros`;
+    updateConnectionUi();
 
     const list = document.getElementById('syncQueueList');
     if (list) {
@@ -722,13 +977,15 @@
     if (!window.SczEngines) return;
     await Promise.allSettled(sczState.municipalities.map((m) => ensureMunicipalityWeather(m)));
     syncSczMap();
+    renderDashboardMunicipalities();
   }
 
   async function analyzeSczParcel() {
     if (!window.SczEngines || !document.getElementById('sczVerdictCard')) return;
     const parcelId = Number(document.getElementById('sczParcelSelect')?.value || sczState.selectedParcelId || 1);
     const operationType = document.getElementById('sczOperationSelect')?.value || 'pulverizacion';
-    const dieselOverride = Number(document.getElementById('sczDieselInput')?.value || 20.57);
+    const dieselOverride = Number(document.getElementById('sczDieselInput')?.value || sczState.activeDieselBs || 20.57);
+    sczState.activeDieselBs = dieselOverride;
     const btn = document.getElementById('sczAnalyzeBtn');
 
     if (btn) {
@@ -752,7 +1009,8 @@
       sczState.lastDecision = decision;
       syncSczMap();
       renderSczDecision(decision);
-      if (offline) {
+      renderDashboard();
+      if (offline && document.getElementById('mapDecision')?.classList.contains('active')) {
         showToast(
           language === 'en'
             ? 'Decision computed locally with Edge AI Offline (0 network).'
@@ -1100,7 +1358,14 @@
     const crop = document.getElementById('simCrop')?.value || 'soya';
     const area = Math.max(1, Number(document.getElementById('simArea')?.value || 80));
     const passes = Math.max(1, Number(document.getElementById('simPasses')?.value || 4));
-    const diesel = Math.max(5, Number(document.getElementById('simDiesel')?.value || 20.57));
+    const diesel = Math.max(5, Number(document.getElementById('simDiesel')?.value || sczState.activeDieselBs || 20.57));
+    sczState.activeDieselBs = diesel;
+    const sczDieselInput = document.getElementById('sczDieselInput');
+    if (sczDieselInput && Number(sczDieselInput.value) !== diesel) {
+      sczDieselInput.value = diesel.toFixed(2);
+    }
+    const costMetric = document.getElementById('metricCost');
+    if (costMetric) costMetric.textContent = `Bs ${diesel.toFixed(2)}/L`;
 
     const valEl = document.getElementById('simDieselVal');
     if (valEl) valEl.textContent = `Bs ${diesel.toFixed(2)}/L`;
@@ -1173,9 +1438,13 @@
     document.getElementById('menuBtn')?.classList.remove('open');
     document.getElementById('menuBtn')?.setAttribute('aria-expanded', 'false');
 
-    if (viewId === 'dashboard') setTimeout(drawChart, 30);
+    if (viewId === 'dashboard') {
+      renderDashboard();
+      setTimeout(drawChart, 30);
+    }
     if (viewId === 'mapDecision') setTimeout(ensureSczInitialized, 40);
     if (viewId === 'dieselCosts') setTimeout(runDieselSimulator, 40);
+    if (viewId === 'history') renderHistory();
     if (viewId === 'offlineHub') {
       loadSczStateData();
       populateEdgeParcelSelect();
@@ -1216,7 +1485,7 @@
           : 'Modo Conectado activo: clima Open-Meteo, NASA GPM y satélite en vivo.',
         sczState.fieldOfflineMode ? 'warn' : 'ok'
       );
-      if (sczState.initialized && document.getElementById('mapDecision')?.classList.contains('active')) {
+      if (document.getElementById('sczVerdictCard')) {
         analyzeSczParcel();
       }
       if (!sczState.fieldOfflineMode) {
@@ -1321,6 +1590,13 @@
       document.querySelectorAll('[data-op-btn]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-op-btn') === val));
       analyzeSczParcel();
     });
+    document.getElementById('sczDieselInput')?.addEventListener('change', () => {
+      const val = Math.max(5, Number(document.getElementById('sczDieselInput')?.value || 20.57));
+      sczState.activeDieselBs = val;
+      const simSlider = document.getElementById('simDiesel');
+      if (simSlider) simSlider.value = val.toFixed(2);
+      analyzeSczParcel();
+    });
     document.getElementById('sczAnalyzeBtn')?.addEventListener('click', analyzeSczParcel);
 
     document.getElementById('openNewParcelBtn')?.addEventListener('click', () => {
@@ -1370,12 +1646,21 @@
 
   applyTranslations();
   loadSczStateData();
+  populateSczMunicipalityForm();
+  populateSczParcelSelect();
+  renderSczRecentDecisions();
   renderDashboard();
   bindAllEvents();
   registerServiceWorker();
   updateConnectionUi();
   hydrateOfflineBundle();
   refreshSyncUi();
+
+  // Cargar clima real de los 6 municipios y decisión activa para el Resumen desde el arranque
+  if (document.getElementById('dashboard') && window.SczEngines) {
+    analyzeSczParcel();
+    prefetchAllMunicipalitiesWeather();
+  }
 
   window.CampoInteligente = {
     cropProfiles,

@@ -49,59 +49,82 @@
 
   <main>
     <!-- ================================================================ -->
-    <!-- VISTA 1: RESUMEN (CAMPO INTELIGENTE ORIGINAL)                    -->
+    <!-- VISTA 1: RESUMEN UNIFICADO (DATOS REALES SANTA CRUZ + BOLIVIA)   -->
     <!-- ================================================================ -->
     <section id="dashboard" class="view active">
       <div class="hero">
-        <div>
-          <p class="eyebrow" data-i18n="campaign">CAMPAÑA SOYA · SANTA CRUZ</p>
-          <h1><span data-i18n="hero_title">Produzca con</span> <em data-i18n="hero_emphasis">más certeza</em></h1>
-          <p data-i18n="hero_description">Estime rendimiento, costo e insumos antes de invertir.</p>
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="campaign">SANTA CRUZ 2026 · RETO 2 · DATOS REALES</p>
+          <h1><span data-i18n="hero_title">Decida en su parcela con</span> <em data-i18n="hero_emphasis">más certeza</em></h1>
+          <p data-i18n="hero_description">Clima satelital en vivo (Open-Meteo, NASA GPM, GloFAS), costos exactos con diésel a Bs 20,57/L, rendimientos oficiales FAOSTAT/ANAPO y operación sin internet para 6 municipios de Santa Cruz.</p>
         </div>
         <div class="hero-actions">
           <button class="button primary" data-go="mapDecision" type="button"><span data-i18n="nav_map_decision">Mapa y Decisión</span> <span aria-hidden="true">→</span></button>
           <button class="button secondary" data-go="dieselCosts" type="button"><span data-i18n="nav_diesel">Costos Diésel</span></button>
+          <button class="button ghost" data-go="offlineHub" type="button"><span data-i18n="nav_offline">Uso Sin Internet</span></button>
         </div>
       </div>
 
+      <!-- 4 indicadores vivos conectados a los datos reales de la plataforma -->
       <div class="metric-grid">
-        <article class="metric"><span data-i18n="metric_area">HECTÁREAS REGISTRADAS</span><strong id="metricArea">—</strong><small data-i18n="metric_area_sub">campaña actual</small></article>
-        <article class="metric"><span data-i18n="metric_yield">RENDIMIENTO PROMEDIO</span><strong id="metricYield">—</strong><small data-i18n="metric_yield_sub">toneladas por hectárea</small></article>
-        <article class="metric"><span data-i18n="metric_cost">COSTO PROMEDIO</span><strong id="metricCost">—</strong><small data-i18n="metric_cost_sub">por hectárea</small></article>
-        <article class="metric accent"><span data-i18n="metric_confidence">CONFIANZA DEL MODELO</span><strong id="metricConfidence">—</strong><small id="metricStatus" data-i18n="evaluating">evaluando datos</small></article>
+        <article class="metric">
+          <span data-i18n="metric_area">ÁREA MONITOREADA SCZ</span>
+          <strong id="metricArea" class="mono-num">—</strong>
+          <small id="metricAreaSub" data-i18n="metric_area_sub">10 parcelas · 6 municipios</small>
+        </article>
+        <article class="metric">
+          <span data-i18n="metric_yield">RENDIMIENTO REAL SOYA</span>
+          <strong id="metricYield" class="mono-num">—</strong>
+          <small id="metricYieldSub" data-i18n="metric_yield_sub">ANAPO 2025–2026 · FAOSTAT 2024: 1,91</small>
+        </article>
+        <article class="metric alert">
+          <span data-i18n="metric_cost">DIÉSEL Y COSTO PASADA</span>
+          <strong id="metricCost" class="mono-num">—</strong>
+          <small id="metricCostSub" data-i18n="metric_cost_sub">Diésel Bs 20,57/L (+110% vs Bs 9,80)</small>
+        </article>
+        <article class="metric accent">
+          <span data-i18n="metric_confidence">OPERACIÓN Y RESPALDO</span>
+          <strong id="metricConfidence">—</strong>
+          <small id="metricStatus" data-i18n="evaluating">18 guías ANAPO/CIAT · 0 pendientes</small>
+        </article>
       </div>
 
+      <!-- Tendencia histórica real FAOSTAT + ANAPO & Decisión activa de parcela -->
       <div class="dashboard-grid">
         <article class="card chart-card">
           <div class="card-head">
-            <div><p class="eyebrow" data-i18n="trend">TENDENCIA</p><h2 data-i18n="yield_campaign">Rendimiento por campaña</h2></div>
-            <span class="badge" data-i18n="real_data">Datos reales</span>
+            <div>
+              <p class="eyebrow" data-i18n="trend">SERIE HISTÓRICA REAL (t/ha)</p>
+              <h2 data-i18n="yield_campaign">Rendimiento oficial de soya: Bolivia y Santa Cruz</h2>
+            </div>
+            <span class="badge" data-i18n="real_data">FAOSTAT · ANAPO</span>
           </div>
-          <canvas id="yieldChart" width="720" height="300" aria-label="Rendimiento por campaña"></canvas>
+          <div class="chart-frame">
+            <canvas id="yieldChart" width="760" height="270" aria-label="Rendimiento oficial de soya en Bolivia y Santa Cruz"></canvas>
+          </div>
+          <p id="yieldChartFootnote" class="card-sub mt-sm" data-i18n="yield_footnote">Fuente oficial: FAOSTAT Bolivia (2018–2024) y balance ANAPO Verano 2025–2026 (2,36 t/ha en 1.289.500 ha).</p>
         </article>
+
         <article class="card">
           <div class="card-head">
-            <div><p class="eyebrow" data-i18n="last_estimate">ÚLTIMA ESTIMACIÓN</p><h2 data-i18n="recommended_plan">Plan recomendado</h2></div>
+            <div>
+              <p class="eyebrow" data-i18n="last_estimate">DECISIÓN ACTIVA DE PARCELA</p>
+              <h2 data-i18n="recommended_plan">Plan recomendado en vivo</h2>
+            </div>
+            <span id="dashVerdictBadge" class="badge badge-soft">—</span>
           </div>
-          <div id="lastRecommendation" class="recommendation empty"><p data-i18n="no_estimates">Aún no hay estimaciones.</p></div>
+          <div id="lastRecommendation" class="recommendation empty">
+            <p data-i18n="loading_active_decision">Consultando clima real de la parcela activa...</p>
+          </div>
+          <div class="dash-quick-links mt-md">
+            <button class="button primary small" data-go="mapDecision" type="button" data-i18n="open_map_analysis">Abrir mapa y detalle 72 h →</button>
+            <button class="button ghost small" data-go="dieselCosts" type="button" data-i18n="open_diesel_calc">Simular costos diésel</button>
+          </div>
         </article>
       </div>
-    </section>
 
-    <!-- ================================================================ -->
-    <!-- VISTA 2: MAPA Y DECISIÓN POR PARCELA (INTEGRADO AGROCERTEZA SCZ) -->
-    <!-- ================================================================ -->
-    <section id="mapDecision" class="view">
-      <div class="section-title">
-        <div>
-          <p class="eyebrow" data-i18n="scz_eyebrow">SANTA CRUZ · CLIMA SATELITAL Y DECISIÓN</p>
-          <h1 data-i18n="scz_map_decision_heading">Mapa y decisión por parcela</h1>
-        </div>
-        <span class="model-badge" data-i18n="scz_sources_badge">Open-Meteo · NASA GPM · GloFAS</span>
-      </div>
-
-      <!-- 4 indicadores reales de contexto Santa Cruz 2023–2026 -->
-      <div class="metric-grid">
+      <!-- Contexto real de Santa Cruz 2023–2026 (ANAPO / Harvard / Combustible) -->
+      <div class="metric-grid mt-md">
         <article class="metric">
           <span data-i18n="kpi_drought_title">SEQUÍA 2023–2024</span>
           <strong data-i18n="kpi_drought_val">−800.000 t soya</strong>
@@ -122,6 +145,31 @@
           <strong data-i18n="kpi_diesel_val">Bs 20,57 / L (+110%)</strong>
           <small data-i18n="kpi_diesel_sub">Subió de Bs 9,80 → 17,95 → 20,57</small>
         </article>
+      </div>
+
+      <!-- Monitoreo en vivo de los 6 municipios productivos (clic abre Mapa y Decisión) -->
+      <article class="card mt-md">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow" data-i18n="dash_munis_eyebrow">CLIMA Y CUENCAS EN VIVO · SANTA CRUZ</p>
+            <h2 data-i18n="dash_munis_title">6 municipios monitoreados (toca una zona para decidir)</h2>
+          </div>
+          <span class="badge badge-hydro" data-i18n="scz_sources_badge">Open-Meteo · NASA GPM · GloFAS</span>
+        </div>
+        <div id="dashMuniGrid" class="dash-muni-grid"></div>
+      </article>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 2: MAPA Y DECISIÓN POR PARCELA (INTEGRADO AGROCERTEZA SCZ) -->
+    <!-- ================================================================ -->
+    <section id="mapDecision" class="view">
+      <div class="section-title">
+        <div>
+          <p class="eyebrow" data-i18n="scz_eyebrow">SANTA CRUZ · CLIMA SATELITAL Y DECISIÓN</p>
+          <h1 data-i18n="scz_map_decision_heading">Mapa y decisión por parcela</h1>
+        </div>
+        <span class="model-badge" data-i18n="scz_sources_badge">Open-Meteo · NASA GPM · GloFAS</span>
       </div>
 
       <div class="scz-workbench">
@@ -557,11 +605,14 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- VISTA 5: HISTORIAL DE CAMPAÑAS (CAMPO INTELIGENTE ORIGINAL)      -->
+    <!-- VISTA 5: HISTORIAL DE CAMPAÑAS Y BITÁCORA DE DECISIONES          -->
     <!-- ================================================================ -->
     <section id="history" class="view">
       <div class="section-title">
-        <div><p class="eyebrow" data-i18n="real_records">REGISTROS REALES</p><h1 data-i18n="campaign_history">Historial de campañas</h1></div>
+        <div>
+          <p class="eyebrow" data-i18n="real_records">REGISTROS OFICIALES Y DE CAMPO</p>
+          <h1 data-i18n="campaign_history">Historial de campañas y bitácora</h1>
+        </div>
         <button id="addRecordBtn" class="button secondary" type="button" data-i18n="register_campaign">Registrar campaña</button>
       </div>
       <div class="card table-card">
@@ -571,16 +622,27 @@
               <tr>
                 <th data-i18n="table_campaign">Campaña</th>
                 <th data-i18n="table_crop">Cultivo</th>
-                <th data-i18n="table_area">Área (ha)</th>
+                <th data-i18n="table_area">Referencia / Área</th>
                 <th data-i18n="table_yield">Rendimiento</th>
-                <th data-i18n="table_cost">Costo real/ha</th>
-                <th data-i18n="table_status">Estado</th>
+                <th data-i18n="table_cost">Costo ciclo/ha</th>
+                <th data-i18n="table_status">Fuente / Estado</th>
               </tr>
             </thead>
             <tbody id="historyTable"></tbody>
           </table>
         </div>
       </div>
+
+      <article class="card mt-md">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow" data-i18n="history_decisions_eyebrow">TRAZABILIDAD EN PARCELA</p>
+            <h2 data-i18n="history_decisions_title">Decisiones de campo guardadas y sincronizadas</h2>
+          </div>
+          <button class="button ghost small" data-go="mapDecision" type="button" data-i18n="nav_map_decision">Mapa y Decisión</button>
+        </div>
+        <div id="historyDecisionLog" class="history-list"></div>
+      </article>
     </section>
   </main>
 
