@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampoInteligente · Reto 2</title>
+  <meta name="theme-color" content="#173f35">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">CI</span><div><strong>CampoInteligente</strong><small>Decisiones con más certeza</small></div></div>
+    <nav aria-label="Navegación principal">
+      <button class="nav-btn active" data-view="dashboard">Resumen</button>
+      <button class="nav-btn" data-view="predictor">Nueva decisión</button>
+      <button class="nav-btn" data-view="history">Historial</button>
+    </nav>
+    <button id="exportBtn" class="button ghost">Exportar datos</button>
+  </header>
+
+  <main>
+    <section id="dashboard" class="view active">
+      <div class="hero">
+        <div><p class="eyebrow">CAMPAÑA SOYA · SANTA CRUZ</p><h1>Produzca con <em>más certeza</em></h1><p>Estime rendimiento, costo por hectárea y insumos antes de invertir.</p></div>
+        <button class="button primary" data-go="predictor">Crear estimación <span>→</span></button>
+      </div>
+
+      <div class="metric-grid">
+        <article class="metric"><span>HECTÁREAS REGISTRADAS</span><strong id="metricArea">—</strong><small>campaña actual</small></article>
+        <article class="metric"><span>RENDIMIENTO PROMEDIO</span><strong id="metricYield">—</strong><small>toneladas por hectárea</small></article>
+        <article class="metric"><span>COSTO PROMEDIO</span><strong id="metricCost">—</strong><small>por hectárea</small></article>
+        <article class="metric accent"><span>CONFIANZA DEL MODELO</span><strong id="metricConfidence">—</strong><small id="metricStatus">evaluando datos</small></article>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="card chart-card"><div class="card-head"><div><p class="eyebrow">TENDENCIA</p><h2>Rendimiento por campaña</h2></div><span class="badge" id="trendBadge">Datos reales</span></div><canvas id="yieldChart" width="720" height="300" aria-label="Gráfico de rendimiento"></canvas></article>
+        <article class="card"><div class="card-head"><div><p class="eyebrow">ÚLTIMA ESTIMACIÓN</p><h2>Plan recomendado</h2></div></div><div id="lastRecommendation" class="recommendation empty"><p>Aún no hay estimaciones.</p></div></article>
+      </div>
+    </section>
+
+    <section id="predictor" class="view">
+      <div class="section-title"><div><p class="eyebrow">MODELO PREDICTIVO</p><h1>Decisión para el campo</h1></div><span class="model-badge">Modelo activo</span></div>
+      <div class="predictor-grid">
+        <form id="predictionForm" class="card form-card" novalidate>
+          <h2>Datos del lote</h2>
+          <div class="field-grid">
+            <label>Hectáreas<input name="area" type="number" min="0.1" step="0.1" value="100" required></label>
+            <label>Variedad<select name="variety" required><option value="soya">Soya convencional</option><option value="rr">Soya RR</option><option value="intacta">Soya Intacta</option></select></label>
+            <label>Precipitación esperada (mm)<input name="rainfall" type="number" min="100" max="2000" value="950" required></label>
+            <label>Temperatura media (°C)<input name="temperature" type="number" min="10" max="45" value="26" required></label>
+          </div>
+          <h2>Plan de insumos</h2>
+          <div class="field-grid">
+            <label>Semilla (kg/ha)<input name="seed" type="number" min="0" step="1" value="60" required></label>
+            <label>Fertilizante (Bs/ha)<input name="fertilizer" type="number" min="0" step="1" value="420" required></label>
+            <label>Costo de mano de obra (Bs/ha)<input name="labor" type="number" min="0" step="1" value="360" required></label>
+            <label>Otros costos (Bs/ha)<input name="other" type="number" min="0" step="1" value="520" required></label>
+          </div>
+          <p id="formError" class="form-error" role="alert"></p>
+          <button class="button primary full" type="submit">Calcular escenario <span>→</span></button>
+        </form>
+
+        <aside class="results-column">
+          <article class="card result-card"><p class="eyebrow">RESULTADO ESTIMADO</p><div class="yield-result"><strong id="predictedYield">—</strong><span>t/ha</span></div><div class="range" id="yieldRange">Complete los datos para calcular</div></article>
+          <article class="card"><div class="cost-row"><span>Costo total estimado</span><strong id="totalCost">—</strong></div><div class="cost-row"><span>Costo por hectárea</span><strong id="costPerHa">—</strong></div><div class="cost-row"><span>Producción esperada</span><strong id="expectedProduction">—</strong></div></article>
+          <article class="card advice-card"><p class="eyebrow">RECOMENDACIÓN</p><p id="recommendationText">El sistema comparará el escenario con registros históricos y la cobertura de insumos.</p></article>
+          <button id="saveScenario" class="button secondary full" disabled>Guardar para revisión agronómica</button>
+        </aside>
+      </div>
+    </section>
+
+    <section id="history" class="view">
+      <div class="section-title"><div><p class="eyebrow">REGISTROS REALES</p><h1>Historial de campañas</h1></div><button id="addRecordBtn" class="button secondary">Registrar campaña</button></div>
+      <div class="card table-card"><div class="table-wrap"><table><thead><tr><th>Campaña</th><th>Variedad</th><th>Área (ha)</th><th>Rendimiento</th><th>Costo real/ha</th><th>Estado</th></tr></thead><tbody id="historyTable"></tbody></table></div></div>
+    </section>
+  </main>
+
+  <dialog id="recordDialog">
+    <form id="recordForm" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">NUEVO REGISTRO</p><h2>Resultado real de campaña</h2></div><button type="button" class="icon-btn" id="closeDialog">×</button></div>
+      <div class="field-grid">
+        <label>Campaña<input name="season" value="2026" required></label>
+        <label>Variedad<select name="variety"><option value="soya">Soya convencional</option><option value="rr">Soya RR</option><option value="intacta">Soya Intacta</option></select></label>
+        <label>Hectáreas<input name="area" type="number" min="0.1" step="0.1" value="100" required></label>
+        <label>Rendimiento real (t/ha)<input name="yield" type="number" min="0" step="0.01" value="3.2" required></label>
+        <label>Precipitación (mm)<input name="rainfall" type="number" min="100" step="1" value="950" required></label>
+        <label>Costo real (Bs/ha)<input name="cost" type="number" min="0" step="1" value="1300" required></label>
+      </div>
+      <button class="button primary full" type="submit">Guardar registro</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="assets/app.js"></script>
+</body>
+</html>
