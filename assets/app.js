@@ -189,12 +189,25 @@
         : 'limited data';
     renderHistory();
     drawChart();
+    const decisionLogs = read(DECISION_LOG_KEY, []);
     const scenarios = read(SCENARIO_KEY, []);
     const lastRec = document.getElementById('lastRecommendation');
-    if (scenarios.length && lastRec) {
-      const latest = scenarios[0];
-      lastRec.className = 'recommendation';
-      lastRec.innerHTML = `<strong>${number(latest.yield).toFixed(2)} t/ha</strong><p>${t('analyzed')} · ${currency(latest.cost)}</p><small>${latest.status}</small>`;
+    if (lastRec) {
+      if (decisionLogs.length) {
+        const latest = decisionLogs[0];
+        const verdictLabel =
+          latest.verdict === 'ACTUAR_AHORA'
+            ? t('verdict_act')
+            : latest.verdict === 'ESPERAR_VENTANA'
+            ? t('verdict_wait')
+            : t('verdict_block');
+        lastRec.className = 'recommendation';
+        lastRec.innerHTML = `<strong>${latest.parcel_name}</strong><p>${verdictLabel} · ${fmtBs(latest.pass_cost_bs)}</p><small>${latest.municipality_name} (${latest.operation_type}) · ${language === 'en' ? 'Protected' : 'Ahorro'}: ${fmtBs(latest.savings_bs)}</small>`;
+      } else if (scenarios.length) {
+        const latest = scenarios[0];
+        lastRec.className = 'recommendation';
+        lastRec.innerHTML = `<strong>${number(latest.yield).toFixed(2)} t/ha</strong><p>${t('analyzed')} · ${currency(latest.cost)}</p><small>${latest.status}</small>`;
+      }
     }
   }
 
@@ -517,8 +530,6 @@
   }
 
   let sczMapEngine = null;
-  let fieldMap = null;
-  let fieldMarker = null;
 
   function loadSczStateData() {
     if (!window.SczData) return;
@@ -1051,6 +1062,7 @@
     });
     write(DECISION_LOG_KEY, logs.slice(0, 30));
     renderSczRecentDecisions();
+    renderDashboard();
     showToast(language === 'en' ? 'Decision saved to field log.' : 'Decisión guardada en bitácora.');
   }
 
@@ -1162,7 +1174,6 @@
     document.getElementById('menuBtn')?.setAttribute('aria-expanded', 'false');
 
     if (viewId === 'dashboard') setTimeout(drawChart, 30);
-    if (viewId === 'predictor' && fieldMap) setTimeout(() => fieldMap.invalidateSize(), 80);
     if (viewId === 'mapDecision') setTimeout(ensureSczInitialized, 40);
     if (viewId === 'dieselCosts') setTimeout(runDieselSimulator, 40);
     if (viewId === 'offlineHub') {
@@ -1174,31 +1185,8 @@
   }
 
   /* ==========================================================================
-     PREDICTOR ORIGINAL + EVENTOS GENERALES
+     EVENTOS GENERALES
      ========================================================================== */
-  let latestResult = null;
-
-  function initFieldMap() {
-    const form = document.getElementById('predictionForm');
-    if (!window.L || fieldMap || !document.getElementById('fieldMap') || !form) return;
-    fieldMap = L.map('fieldMap', { zoomControl: true, attributionControl: true }).setView([-17.7833, -63.1821], 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(fieldMap);
-    fieldMarker = L.marker([-17.7833, -63.1821], { draggable: true }).addTo(fieldMap);
-    const setLocation = (lat, lng) => {
-      form.elements.latitude.value = lat.toFixed(6);
-      form.elements.longitude.value = lng.toFixed(6);
-      document.getElementById('coordinatesLabel').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-    };
-    fieldMap.on('click', (event) => {
-      fieldMarker.setLatLng(event.latlng);
-      setLocation(event.latlng.lat, event.latlng.lng);
-    });
-    fieldMarker.on('dragend', () => {
-      const position = fieldMarker.getLatLng();
-      setLocation(position.lat, position.lng);
-    });
-  }
-
   function bindAllEvents() {
     document.querySelectorAll('.nav-btn').forEach((button) => button.addEventListener('click', () => switchView(button.dataset.view)));
     document.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => switchView(button.dataset.go)));
@@ -1257,111 +1245,6 @@
       queueFieldDecision(sczState.lastEdgeResult, 'edge_offline_inference');
     });
     document.getElementById('syncNowBtn')?.addEventListener('click', () => syncOfflineQueueNow(false));
-
-    // Predictor events
-    const form = document.getElementById('predictionForm');
-    const areaRange = document.getElementById('areaRange');
-    areaRange?.addEventListener('input', () => {
-      document.getElementById('areaOutput').textContent = `${areaRange.value} ha`;
-    });
-
-    document.getElementById('locateBtn')?.addEventListener('click', () => {
-      if (!navigator.geolocation || !form) {
-        showToast(t('location_error'));
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
-          if (fieldMap) {
-            fieldMap.setView([lat, lng], 15);
-            fieldMarker.setLatLng([lat, lng]);
-          }
-          form.elements.latitude.value = lat.toFixed(6);
-          form.elements.longitude.value = lng.toFixed(6);
-          document.getElementById('coordinatesLabel').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-        },
-        () => showToast(t('location_error')),
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    });
-
-    form?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const input = Object.fromEntries(new FormData(form).entries());
-      const area = number(input.area);
-      if (area < 1) {
-        document.getElementById('formError').textContent = t('area_error');
-        return;
-      }
-      const lat = number(input.latitude);
-      const lng = number(input.longitude);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-        document.getElementById('formError').textContent = t('location_error');
-        return;
-      }
-      document.getElementById('formError').textContent = '';
-      document.getElementById('weatherResult').innerHTML = `<p>${t('loading_weather')}</p>`;
-      document.getElementById('calculateBtn').disabled = true;
-      let weather = null;
-      try {
-        weather = await fetchWeather(lat, lng, input.crop);
-      } catch (error) {
-        document.getElementById('weatherResult').innerHTML = `<p>${error.message}</p>`;
-      }
-      const profile = cropProfiles[input.crop];
-      const yieldValue = recommendedYield(profile, area, weather);
-      const costPerHa = profile.seed * 14 + profile.fertilizer + profile.labor + profile.other;
-      const totalCost = costPerHa * area;
-      const production = yieldValue * area;
-      const confidence = weather ? 84 : 68;
-      latestResult = {
-        area,
-        crop: input.crop,
-        latitude: lat,
-        longitude: lng,
-        yield: yieldValue,
-        cost: totalCost,
-        costPerHa,
-        temperature: weather?.best?.temperature,
-        rainfall: weather?.best?.rainfall,
-        status: t('pending'),
-      };
-      document.getElementById('predictedYield').textContent = yieldValue.toFixed(2);
-      document.getElementById('yieldRange').textContent = `${Math.max(0, yieldValue * 0.88).toFixed(2)} – ${(yieldValue * 1.12).toFixed(2)} t/ha · ${confidence}%`;
-      document.getElementById('totalCost').textContent = currency(totalCost);
-      document.getElementById('costPerHa').textContent = currency(costPerHa);
-      document.getElementById('expectedProduction').textContent = `${production.toFixed(1)} ${language === 'es' ? 'toneladas' : 'tonnes'}`;
-      document.getElementById('inputsList').innerHTML = recommendedInputs(profile)
-        .map((item) => `<div class="input-row"><span>${item.label}</span><strong>${item.value}</strong></div>`)
-        .join('');
-
-      if (weather?.best) {
-        document.getElementById('weatherResult').innerHTML = `<strong>${weather.best.date}</strong><p>${weather.best.score}% · ${weather.best.temperature.toFixed(1)} °C · ${Math.round(weather.best.rainfall)} mm</p>`;
-        document.getElementById('recommendationText').textContent = `${
-          weather.best.rainfall < profile.rain * 0.7
-            ? language === 'es'
-              ? 'Considere riego o siembra ajustada a la lluvia proyectada.'
-              : 'Consider irrigation or adjusted planting for projected rainfall.'
-            : language === 'es'
-            ? 'Las condiciones proyectadas están dentro de un rango útil para el cultivo.'
-            : 'Projected conditions are within a useful range for this crop.'
-        } ${language === 'es' ? 'Confirme el plan con un asesor agronómico.' : 'Confirm the plan with an agronomist.'}`;
-        document.getElementById('weatherSource').textContent = `Fuente: Open-Meteo · ${weather.timezone}`;
-      }
-      document.getElementById('saveScenario').disabled = false;
-      document.getElementById('calculateBtn').disabled = false;
-    });
-
-    document.getElementById('saveScenario')?.addEventListener('click', () => {
-      if (!latestResult) return;
-      const scenarios = read(SCENARIO_KEY, []);
-      scenarios.unshift({ ...latestResult, createdAt: new Date().toISOString() });
-      write(SCENARIO_KEY, scenarios.slice(0, 30));
-      renderDashboard();
-      showToast(t('saved'));
-    });
 
     const dialog = document.getElementById('recordDialog');
     document.getElementById('addRecordBtn')?.addEventListener('click', () => dialog?.showModal());
@@ -1473,7 +1356,6 @@
 
     window.addEventListener('resize', () => {
       if (document.getElementById('dashboard')?.classList.contains('active')) drawChart();
-      if (fieldMap) setTimeout(() => fieldMap.invalidateSize(), 100);
       if (sczMapEngine && document.getElementById('mapDecision')?.classList.contains('active')) {
         sczMapEngine.invalidateSize();
         if (sczState.lastDecision?.weather?.hourly?.length && window.SczCharts) {
@@ -1489,7 +1371,6 @@
   applyTranslations();
   loadSczStateData();
   renderDashboard();
-  initFieldMap();
   bindAllEvents();
   registerServiceWorker();
   updateConnectionUi();

@@ -1,7 +1,7 @@
 /**
  * Service Worker de CampoInteligente — Network-First con respaldo offline garantizado.
  */
-const CACHE_NAME = 'campo-inteligente-v2';
+const CACHE_NAME = 'campo-inteligente-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
