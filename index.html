@@ -2,102 +2,109 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CampoInteligente · Reto 2</title>
-  <meta name="theme-color" content="#173f35">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CampoInteligente</title>
+  <meta name="theme-color" content="#0d1714">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">CI</span><div><strong>CampoInteligente</strong><small>Decisiones con más certeza</small></div></div>
-    <nav aria-label="Navegación principal">
-      <button class="nav-btn active" data-view="dashboard">Resumen</button>
-      <button class="nav-btn" data-view="predictor">Nueva decisión</button>
-      <button class="nav-btn" data-view="history">Historial</button>
+    <button id="menuBtn" class="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
+    <div class="brand"><span class="brand-mark">CI</span><div><strong>CampoInteligente</strong><small data-i18n="brand_subtitle">Decisiones con más certeza</small></div></div>
+    <nav id="mainNav" class="main-nav" aria-label="Navegación principal">
+      <button class="nav-btn active" data-view="dashboard" data-i18n="nav_summary">Resumen</button>
+      <button class="nav-btn" data-view="predictor" data-i18n="nav_new">Nueva decisión</button>
+      <button class="nav-btn" data-view="history" data-i18n="nav_history">Historial</button>
     </nav>
-    <button id="exportBtn" class="button ghost">Exportar datos</button>
+    <div class="header-actions">
+      <button id="languageBtn" class="icon-button" type="button" aria-label="Cambiar idioma">EN</button>
+      <button id="exportBtn" class="button ghost desktop-only" type="button" data-i18n="export">Exportar</button>
+    </div>
   </header>
 
   <main>
     <section id="dashboard" class="view active">
       <div class="hero">
-        <div><p class="eyebrow">CAMPAÑA SOYA · SANTA CRUZ</p><h1>Produzca con <em>más certeza</em></h1><p>Estime rendimiento, costo por hectárea y insumos antes de invertir.</p></div>
-        <button class="button primary" data-go="predictor">Crear estimación <span>→</span></button>
+        <div><p class="eyebrow" data-i18n="campaign">CAMPAÑA SOYA · SANTA CRUZ</p><h1><span data-i18n="hero_title">Produzca con</span> <em data-i18n="hero_emphasis">más certeza</em></h1><p data-i18n="hero_description">Estime rendimiento, costo e insumos antes de invertir.</p></div>
+        <button class="button primary" data-go="predictor" type="button"><span data-i18n="create_estimate">Crear estimación</span> <span aria-hidden="true">→</span></button>
       </div>
 
       <div class="metric-grid">
-        <article class="metric"><span>HECTÁREAS REGISTRADAS</span><strong id="metricArea">—</strong><small>campaña actual</small></article>
-        <article class="metric"><span>RENDIMIENTO PROMEDIO</span><strong id="metricYield">—</strong><small>toneladas por hectárea</small></article>
-        <article class="metric"><span>COSTO PROMEDIO</span><strong id="metricCost">—</strong><small>por hectárea</small></article>
-        <article class="metric accent"><span>CONFIANZA DEL MODELO</span><strong id="metricConfidence">—</strong><small id="metricStatus">evaluando datos</small></article>
+        <article class="metric"><span data-i18n="metric_area">HECTÁREAS REGISTRADAS</span><strong id="metricArea">—</strong><small data-i18n="metric_area_sub">campaña actual</small></article>
+        <article class="metric"><span data-i18n="metric_yield">RENDIMIENTO PROMEDIO</span><strong id="metricYield">—</strong><small data-i18n="metric_yield_sub">toneladas por hectárea</small></article>
+        <article class="metric"><span data-i18n="metric_cost">COSTO PROMEDIO</span><strong id="metricCost">—</strong><small data-i18n="metric_cost_sub">por hectárea</small></article>
+        <article class="metric accent"><span data-i18n="metric_confidence">CONFIANZA DEL MODELO</span><strong id="metricConfidence">—</strong><small id="metricStatus" data-i18n="evaluating">evaluando datos</small></article>
       </div>
 
       <div class="dashboard-grid">
-        <article class="card chart-card"><div class="card-head"><div><p class="eyebrow">TENDENCIA</p><h2>Rendimiento por campaña</h2></div><span class="badge" id="trendBadge">Datos reales</span></div><canvas id="yieldChart" width="720" height="300" aria-label="Gráfico de rendimiento"></canvas></article>
-        <article class="card"><div class="card-head"><div><p class="eyebrow">ÚLTIMA ESTIMACIÓN</p><h2>Plan recomendado</h2></div></div><div id="lastRecommendation" class="recommendation empty"><p>Aún no hay estimaciones.</p></div></article>
+        <article class="card chart-card"><div class="card-head"><div><p class="eyebrow" data-i18n="trend">TENDENCIA</p><h2 data-i18n="yield_campaign">Rendimiento por campaña</h2></div><span class="badge" data-i18n="real_data">Datos reales</span></div><canvas id="yieldChart" width="720" height="300" aria-label="Rendimiento por campaña"></canvas></article>
+        <article class="card"><div class="card-head"><div><p class="eyebrow" data-i18n="last_estimate">ÚLTIMA ESTIMACIÓN</p><h2 data-i18n="recommended_plan">Plan recomendado</h2></div></div><div id="lastRecommendation" class="recommendation empty"><p data-i18n="no_estimates">Aún no hay estimaciones.</p></div></article>
       </div>
     </section>
 
     <section id="predictor" class="view">
-      <div class="section-title"><div><p class="eyebrow">MODELO PREDICTIVO</p><h1>Decisión para el campo</h1></div><span class="model-badge">Modelo activo</span></div>
+      <div class="section-title"><div><p class="eyebrow" data-i18n="predictive_model">MODELO PREDICTIVO</p><h1 data-i18n="field_decision">Decisión para el campo</h1></div><span class="model-badge" data-i18n="model_active">Modelo activo</span></div>
       <div class="predictor-grid">
         <form id="predictionForm" class="card form-card" novalidate>
-          <h2>Datos del lote</h2>
-          <div class="field-grid">
-            <label>Hectáreas<input name="area" type="number" min="0.1" step="0.1" value="100" required></label>
-            <label>Cultivo<select name="crop"><option value="soybeans">Soya</option><option value="maize">Maíz</option><option value="wheat">Trigo</option><option value="rice">Arroz</option><option value="sorghum">Sorgo</option></select></label>
-            <label>Variedad<select name="variety" required><option value="soya">Soya convencional</option><option value="rr">Soya RR</option><option value="intacta">Soya Intacta</option></select></label>
-            <label>Ubicación
-              <span class="coordinate-row"><input name="latitude" type="number" min="-90" max="90" step="0.0001" value="-17.78" aria-label="Latitud" required><input name="longitude" type="number" min="-180" max="180" step="0.0001" value="-63.18" aria-label="Longitud" required></span>
-            </label>
-            <label>Precipitación esperada (mm)<input name="rainfall" type="number" min="100" max="2000" value="950" required></label>
-            <label>Temperatura media (°C)<input name="temperature" type="number" min="10" max="45" value="26" required></label>
+          <div class="form-section">
+            <div class="section-heading"><span>01</span><h2 data-i18n="lot_data">Datos del lote</h2></div>
+            <div class="crop-grid">
+              <label class="select-field"><span data-i18n="crop">Tipo de cultivo</span><select name="crop" required><option value="soybeans" data-i18n="crop_soy">Soya</option><option value="maize" data-i18n="crop_maize">Maíz</option><option value="wheat" data-i18n="crop_wheat">Trigo</option><option value="rice" data-i18n="crop_rice">Arroz</option><option value="sorghum" data-i18n="crop_sorghum">Sorgo</option></select></label>
+              <label class="area-field"><span data-i18n="hectares">Hectáreas</span><output id="areaOutput">100 ha</output><input id="areaRange" name="area" type="range" min="1" max="1000" step="1" value="100"><div class="range-limits"><span>1 ha</span><span>1.000 ha</span></div></label>
+            </div>
           </div>
-          <button id="weatherBtn" class="button secondary full" type="button">Consultar Open-Meteo y buscar mejor fecha</button>
-          <h2>Plan de insumos</h2>
-          <div class="field-grid">
-            <label>Semilla (kg/ha)<input name="seed" type="number" min="0" step="1" value="60" required></label>
-            <label>Fertilizante (Bs/ha)<input name="fertilizer" type="number" min="0" step="1" value="420" required></label>
-            <label>Costo de mano de obra (Bs/ha)<input name="labor" type="number" min="0" step="1" value="360" required></label>
-            <label>Otros costos (Bs/ha)<input name="other" type="number" min="0" step="1" value="520" required></label>
+
+          <div class="form-section">
+            <div class="section-heading"><span>02</span><h2 data-i18n="location">Ubicación del lote</h2></div>
+            <div class="map-toolbar"><button id="locateBtn" class="button secondary small" type="button" data-i18n="use_location">Usar mi ubicación</button><div><strong id="coordinatesLabel">-17.7833, -63.1821</strong><small data-i18n="click_map">Toca el mapa para cambiar</small></div></div>
+            <div id="fieldMap" aria-label="Mapa del lote"></div>
+            <input type="hidden" name="latitude" value="-17.7833"><input type="hidden" name="longitude" value="-63.1821">
           </div>
+
           <p id="formError" class="form-error" role="alert"></p>
-          <button class="button primary full" type="submit">Calcular escenario <span>→</span></button>
+          <button id="calculateBtn" class="button primary full" type="submit"><span data-i18n="calculate_scenario">Analizar lote y calcular escenario</span> <span aria-hidden="true">→</span></button>
         </form>
 
         <aside class="results-column">
-          <article class="card result-card"><p class="eyebrow">RESULTADO ESTIMADO</p><div class="yield-result"><strong id="predictedYield">—</strong><span>t/ha</span></div><div class="range" id="yieldRange">Complete los datos para calcular</div></article>
-          <article class="card"><div class="cost-row"><span>Costo total estimado</span><strong id="totalCost">—</strong></div><div class="cost-row"><span>Costo por hectárea</span><strong id="costPerHa">—</strong></div><div class="cost-row"><span>Producción esperada</span><strong id="expectedProduction">—</strong></div></article>
-          <article class="card advice-card"><p class="eyebrow">RECOMENDACIÓN</p><p id="recommendationText">El sistema comparará el escenario con registros históricos y la cobertura de insumos.</p></article>
-          <article class="card advice-card"><p class="eyebrow">MEJOR FECHA DE SIEMBRA</p><div id="weatherResult"><p>Consulta el pronóstico para evaluar las próximas fechas.</p></div><small id="weatherSource">Fuente: Open-Meteo</small></article>
-          <button id="saveScenario" class="button secondary full" disabled>Guardar para revisión agronómica</button>
+          <article class="card result-card"><p class="eyebrow" data-i18n="estimated_result">RESULTADO ESTIMADO</p><div class="yield-result"><strong id="predictedYield">—</strong><span>t/ha</span></div><div class="range" id="yieldRange" data-i18n="complete_data">Complete los datos para calcular</div></article>
+          <article class="card"><div class="cost-row"><span data-i18n="total_cost">Costo total estimado</span><strong id="totalCost">—</strong></div><div class="cost-row"><span data-i18n="cost_per_ha">Costo por hectárea</span><strong id="costPerHa">—</strong></div><div class="cost-row"><span data-i18n="expected_production">Producción esperada</span><strong id="expectedProduction">—</strong></div></article>
+          <article class="card inputs-card"><p class="eyebrow" data-i18n="recommended_inputs">INSUMOS RECOMENDADOS</p><div id="inputsList" class="inputs-list"><p data-i18n="awaiting_analysis">A la espera del análisis.</p></div></article>
+          <article class="card advice-card"><p class="eyebrow" data-i18n="recommendation">RECOMENDACIÓN</p><p id="recommendationText" data-i18n="recommendation_placeholder">El modelo analizará clima, ubicación y datos nacionales.</p></article>
+          <article class="card advice-card planting-card"><p class="eyebrow" data-i18n="best_date">MEJOR FECHA DE SIEMBRA</p><div id="weatherResult"><p data-i18n="consult_forecast">Consulta el pronóstico para evaluar las próximas fechas.</p></div><small id="weatherSource">Fuente: Open-Meteo</small></article>
+          <button id="saveScenario" class="button secondary full" type="button" disabled data-i18n="save_review">Guardar para revisión agronómica</button>
         </aside>
       </div>
     </section>
 
     <section id="history" class="view">
-      <div class="section-title"><div><p class="eyebrow">REGISTROS REALES</p><h1>Historial de campañas</h1></div><button id="addRecordBtn" class="button secondary">Registrar campaña</button></div>
-      <div class="card table-card"><div class="table-wrap"><table><thead><tr><th>Campaña</th><th>Variedad</th><th>Área (ha)</th><th>Rendimiento</th><th>Costo real/ha</th><th>Estado</th></tr></thead><tbody id="historyTable"></tbody></table></div></div>
+      <div class="section-title"><div><p class="eyebrow" data-i18n="real_records">REGISTROS REALES</p><h1 data-i18n="campaign_history">Historial de campañas</h1></div><button id="addRecordBtn" class="button secondary" type="button" data-i18n="register_campaign">Registrar campaña</button></div>
+      <div class="card table-card"><div class="table-wrap"><table><thead><tr><th data-i18n="table_campaign">Campaña</th><th data-i18n="table_crop">Cultivo</th><th data-i18n="table_area">Área (ha)</th><th data-i18n="table_yield">Rendimiento</th><th data-i18n="table_cost">Costo real/ha</th><th data-i18n="table_status">Estado</th></tr></thead><tbody id="historyTable"></tbody></table></div></div>
     </section>
   </main>
 
   <dialog id="recordDialog">
     <form id="recordForm" method="dialog">
-      <div class="dialog-head"><div><p class="eyebrow">NUEVO REGISTRO</p><h2>Resultado real de campaña</h2></div><button type="button" class="icon-btn" id="closeDialog">×</button></div>
+      <div class="dialog-head"><div><p class="eyebrow" data-i18n="new_record">NUEVO REGISTRO</p><h2 data-i18n="real_result">Resultado real de campaña</h2></div><button type="button" class="icon-btn" id="closeDialog" aria-label="Cerrar">×</button></div>
       <div class="field-grid">
-        <label>Campaña<input name="season" value="2026" required></label>
-        <label>Variedad<select name="variety"><option value="soya">Soya convencional</option><option value="rr">Soya RR</option><option value="intacta">Soya Intacta</option></select></label>
-        <label>Hectáreas<input name="area" type="number" min="0.1" step="0.1" value="100" required></label>
-        <label>Rendimiento real (t/ha)<input name="yield" type="number" min="0" step="0.01" value="3.2" required></label>
-        <label>Precipitación (mm)<input name="rainfall" type="number" min="100" step="1" value="950" required></label>
-        <label>Costo real (Bs/ha)<input name="cost" type="number" min="0" step="1" value="1300" required></label>
+        <label><span data-i18n="campaign_label">Campaña</span><input name="season" value="2026" required></label>
+        <label><span data-i18n="crop">Cultivo</span><select name="crop"><option value="soybeans">Soya</option><option value="maize">Maíz</option><option value="wheat">Trigo</option><option value="rice">Arroz</option><option value="sorghum">Sorgo</option></select></label>
+        <label><span data-i18n="hectares">Hectáreas</span><input name="area" type="number" min="0.1" step="0.1" value="100" required></label>
+        <label><span data-i18n="real_yield">Rendimiento real (t/ha)</span><input name="yield" type="number" min="0" step="0.01" value="2.1" required></label>
+        <label><span data-i18n="real_cost">Costo real (Bs/ha)</span><input name="cost" type="number" min="0" step="1" value="1300" required></label>
+        <label><span data-i18n="location_label">Ubicación</span><input name="location" value="Santa Cruz" required></label>
       </div>
-      <button class="button primary full" type="submit">Guardar registro</button>
+      <button class="button primary full" type="submit" data-i18n="save_record">Guardar registro</button>
     </form>
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
+  <script src="assets/bolivia-crop-faostat.js"></script>
   <script src="assets/crop-training.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

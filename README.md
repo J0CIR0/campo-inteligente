@@ -64,6 +64,18 @@ Se incorporó el dataset público `Aishwarya-3092/yeild-prediction` desde GitHub
 
 Este dataset es internacional y no contiene Bolivia. Por eso debe usarse como calibración general, no como sustituto de ensayos locales. La selección de fecha combina clima proyectado, perfiles agronómicos y datos históricos globales.
 
+### Datos nacionales y horizonte climático
+
+El modelo principal de soya ahora usa datos oficiales de FAOSTAT para Bolivia (rendimiento, 1995-2024). El dataset internacional queda disponible únicamente como respaldo.
+
+Las decisiones climatológicas combinan:
+- Pronóstico diario de 16 días.
+- Pronóstico estacional de Open-Meteo.
+- Climatología histórica de 10 años mediante Open-Meteo Archive/ERA5-IFS.
+- Rendimiento histórico nacional por año.
+
+Estas fuentes permiten comparar el clima proyectado con temporadas similares. La predicción estacional tiene mayor incertidumbre que el pronóstico de 16 días y debe revisarse semanalmente.
+
 ### Limitaciones adicionales
 
 - Open-Meteo pronostica hasta 16 días; no garantiza la fecha óptima de la campaña completa.

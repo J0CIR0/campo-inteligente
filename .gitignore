@@ -8,3 +8,4 @@
 .DS_Store 
 /idea 
 /.vscode 
+data/faostat/Production_Crops_Livestock_E_All_Data_(Normalized).csv
