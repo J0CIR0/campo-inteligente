@@ -1,0 +1,10 @@
+/vendor/ 
+/node_modules/ 
+.env 
+.env.backup 
+/storage/*.key 
+/public/build 
+*.sqlite 
+.DS_Store 
+/idea 
+/.vscode 
