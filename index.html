@@ -40,7 +40,10 @@
         <span data-i18n="sync_queue">Pendientes</span>
         <strong id="syncQueueCount" class="mono-num">0</strong>
       </button>
-      <button id="languageBtn" class="icon-button" type="button" aria-label="Cambiar idioma">EN</button>
+      <div class="lang-switch" role="group" aria-label="Idioma / Language">
+        <button id="langEsBtn" type="button" class="lang-btn active" data-set-lang="es">ES</button>
+        <button id="langEnBtn" type="button" class="lang-btn" data-set-lang="en">EN</button>
+      </div>
       <button id="exportBtn" class="button ghost desktop-only small" type="button" data-i18n="export">Exportar</button>
     </div>
   </header>
@@ -202,7 +205,7 @@
               <div class="form-grid-2">
                 <label class="field">
                   <span data-i18n="parcel_name">Nombre del lote</span>
-                  <input id="npName" type="text" required placeholder="Ej. Lote San Isidro">
+                  <input id="npName" type="text" required placeholder="Ej. Lote San Isidro" data-i18n-placeholder="parcel_name_placeholder">
                 </label>
                 <label class="field">
                   <span data-i18n="municipality">Municipio</span>
@@ -222,10 +225,10 @@
                 <label class="field">
                   <span data-i18n="soil_label">Suelo</span>
                   <select id="npSoil">
-                    <option value="franco_arcilloso">Franco-arcilloso</option>
-                    <option value="franco_limoso">Franco-limoso</option>
-                    <option value="franco_arenoso">Franco-arenoso</option>
-                    <option value="arcilloso_pesado">Arcilloso pesado</option>
+                    <option value="franco_arcilloso" data-i18n="soil_clay_loam">Franco-arcilloso</option>
+                    <option value="franco_limoso" data-i18n="soil_silt_loam">Franco-limoso</option>
+                    <option value="franco_arenoso" data-i18n="soil_sandy_loam">Franco-arenoso</option>
+                    <option value="arcilloso_pesado" data-i18n="soil_heavy_clay">Arcilloso pesado</option>
                   </select>
                 </label>
                 <label class="field">
@@ -520,7 +523,7 @@
           <article class="card advice-card planting-card">
             <p class="eyebrow" data-i18n="best_date">MEJOR FECHA DE SIEMBRA</p>
             <div id="weatherResult"><p data-i18n="consult_forecast">Consulta el pronóstico para evaluar las próximas fechas.</p></div>
-            <small id="weatherSource">Fuente: Open-Meteo</small>
+            <small id="weatherSource" data-i18n="weather_source_default">Fuente: Open-Meteo</small>
           </article>
           <button id="saveScenario" class="button secondary full" type="button" disabled data-i18n="save_review">Guardar para revisión agronómica</button>
         </aside>
@@ -665,7 +668,7 @@
       </div>
       <div class="field-grid">
         <label><span data-i18n="campaign_label">Campaña</span><input name="season" value="2026" required></label>
-        <label><span data-i18n="crop">Cultivo</span><select name="crop"><option value="soybeans">Soya</option><option value="maize">Maíz</option><option value="wheat">Trigo</option><option value="rice">Arroz</option><option value="sorghum">Sorgo</option></select></label>
+        <label><span data-i18n="crop">Cultivo</span><select name="crop"><option value="soybeans" data-i18n="crop_soy">Soya</option><option value="maize" data-i18n="crop_maize">Maíz</option><option value="wheat" data-i18n="crop_wheat">Trigo</option><option value="rice" data-i18n="crop_rice">Arroz</option><option value="sorghum" data-i18n="crop_sorghum">Sorgo</option></select></label>
         <label><span data-i18n="hectares">Hectáreas</span><input name="area" type="number" min="0.1" step="0.1" value="100" required></label>
         <label><span data-i18n="real_yield">Rendimiento real (t/ha)</span><input name="yield" type="number" min="0" step="0.01" value="2.1" required></label>
         <label><span data-i18n="real_cost">Costo real (Bs/ha)</span><input name="cost" type="number" min="0" step="1" value="1300" required></label>
@@ -680,6 +683,7 @@
   <script src="assets/bolivia-crop-faostat.js"></script>
   <script src="assets/crop-training.js"></script>
   <script src="assets/vendor/leaflet/leaflet.js"></script>
+  <script src="assets/i18n.js"></script>
   <script src="assets/scz-data.js"></script>
   <script src="assets/scz-engines.js"></script>
   <script src="assets/charts.js"></script>

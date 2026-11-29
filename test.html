@@ -1,15 +1,116 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pruebas CampoInteligente</title><style>body{font-family:Arial;background:#101713;color:#edf5ef;margin:30px}#results{max-width:760px}.pass,.fail{padding:12px;margin:7px;border-radius:8px}.pass{background:#293e32}.fail{background:#4a2d29}</style></head><body><h1>Pruebas automáticas</h1><div id="results"></div><script src="assets/bolivia-crop-faostat.js"></script><script src="assets/crop-training.js"></script><script src="assets/app.js"></script><script>
-(()=>{const api=window.CampoInteligente,results=document.getElementById('results');let passed=0,failed=0;
-function test(name,fn){try{fn();passed++;results.insertAdjacentHTML('beforeend',`<div class="pass">✓ ${name}</div>`)}catch(error){failed++;results.insertAdjacentHTML('beforeend',`<div class="fail">✗ ${name}<br><small>${error.message}</small></div>`)}}
-function isTrue(value){if(!value)throw new Error('Se esperaba una condición verdadera')}
-function near(a,b,t=.01){if(Math.abs(a-b)>t)throw new Error(`${a} no está cerca de ${b}`)}
-test('Hay perfiles para los cinco cultivos',()=>isTrue(Object.keys(api.cropProfiles).length===5));
-test('Soya usa datos nacionales de Bolivia',()=>isTrue(Array.isArray(window.BoliviaCropTraining)&&window.BoliviaCropTraining.length>=30));
-test('El rendimiento recomendado permanece válido',()=>{const p=api.cropProfiles.soybeans;const y=api.recommendedYield(p,100,null);isTrue(y>=0.5&&y<=6.5)});
-test('Maíz obtiene insumos automáticos',()=>{const items=api.recommendedInputs(api.cropProfiles.maize);isTrue(items.length===4&&items[0].value.includes('kg/ha'))});
-test('Las hectáreas grandes producen más toneladas',()=>{const p=api.cropProfiles.soybeans;const y=api.recommendedYield(p,100,null);isTrue(y*100>y*10)});
-test('El promedio devuelve un valor correcto',()=>near(api.records().length,5,1));
-results.insertAdjacentHTML('afterbegin',`<h2>${passed} aprobadas · ${failed} fallidas</h2>`);
-})();
-</script></body></html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pruebas CampoInteligente</title>
+  <style>
+    body { font-family: 'DM Sans', Arial, sans-serif; background: #0d1714; color: #edf5ef; margin: 30px; }
+    #results { max-width: 780px; }
+    .pass, .fail { padding: 12px 14px; margin: 8px 0; border-radius: 9px; font-weight: 600; }
+    .pass { background: #1e372b; border: 1px solid #3c654d; color: #c7df78; }
+    .fail { background: #4a2320; border: 1px solid #8a3e38; color: #ff9b86; }
+  </style>
+</head>
+<body>
+  <h1>Pruebas automáticas — CampoInteligente + Santa Cruz</h1>
+  <div id="results"></div>
+  <script src="assets/bolivia-crop-faostat.js"></script>
+  <script src="assets/crop-training.js"></script>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/scz-data.js"></script>
+  <script src="assets/scz-engines.js"></script>
+  <script src="assets/offline-store.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const api = window.CampoInteligente;
+      const sczData = window.SczData;
+      const sczEng = window.SczEngines;
+      const i18n = window.CampoI18n;
+      const results = document.getElementById('results');
+      let passed = 0;
+      let failed = 0;
+
+      function test(name, fn) {
+        try {
+          fn();
+          passed++;
+          results.insertAdjacentHTML('beforeend', `<div class="pass">✓ ${name}</div>`);
+        } catch (error) {
+          failed++;
+          results.insertAdjacentHTML('beforeend', `<div class="fail">✗ ${name}<br><small>${error.message}</small></div>`);
+        }
+      }
+      function isTrue(value, msg = 'Se esperaba una condición verdadera') {
+        if (!value) throw new Error(msg);
+      }
+      function near(a, b, tol = 0.05) {
+        if (Math.abs(a - b) > tol) throw new Error(`${a} no está cerca de ${b}`);
+      }
+
+      // Pruebas base CampoInteligente
+      test('Hay perfiles para los cinco cultivos', () => isTrue(Object.keys(api.cropProfiles).length === 5));
+      test('Soya usa datos nacionales de Bolivia', () => isTrue(Array.isArray(window.BoliviaCropTraining) && window.BoliviaCropTraining.length >= 30));
+      test('El rendimiento recomendado permanece válido', () => {
+        const p = api.cropProfiles.soybeans;
+        const y = api.recommendedYield(p, 100, null);
+        isTrue(y >= 0.5 && y <= 6.5);
+      });
+      test('Maíz obtiene insumos automáticos', () => {
+        const items = api.recommendedInputs(api.cropProfiles.maize);
+        isTrue(items.length === 4 && items[0].value.includes('kg/ha'));
+      });
+      test('Las hectáreas grandes producen más toneladas', () => {
+        const p = api.cropProfiles.soybeans;
+        const y = api.recommendedYield(p, 100, null);
+        isTrue(y * 100 > y * 10);
+      });
+      test('El historial semilla contiene 5 campañas', () => near(api.records().length, 5, 1));
+
+      // Pruebas módulos integrados Santa Cruz
+      test('Dataset Santa Cruz tiene 6 municipios, 10 parcelas y 18 guías RAG', () => {
+        isTrue(sczData.MUNICIPALITIES.length === 6);
+        isTrue(sczData.SEED_PARCELS.length === 10);
+        isTrue(sczData.RAG_CORPUS.length === 18);
+      });
+      test('Delta-T psicrométrico Stull calcula valor válido (30 °C, 50% HR)', () => {
+        const dt = sczEng.calculateDeltaT(30, 50);
+        isTrue(dt >= 7 && dt <= 9, `Delta-T fuera de rango esperado: ${dt}`);
+      });
+      test('Guardrail SENASAG bloquea pulverización con viento > 15 km/h', () => {
+        const forecast = {
+          summary: { current_temp_c: 26, current_rh_pct: 62, current_wind_kmh: 21.5, current_precip_mm: 0, rain_next_4h_mm: 0, rain_next_4h_prob: 10 },
+          hourly: [],
+        };
+        const res = sczEng.evaluateGuardrails('pulverizacion', sczData.SEED_PARCELS[0], forecast, 'es');
+        isTrue(res.verdict === 'BLOQUEO_SEGURIDAD' && res.toxic_drift_risk === true);
+      });
+      test('Simulador Costos Diésel calcula exactamente 80 ha pulverización soya a Bs 20,57/L', () => {
+        const sim = sczEng.simulateDieselShock({ operationType: 'pulverizacion', crop: 'soya', areaHa: 80, customDieselBs: 20.57, passesPerSeason: 4 });
+        near(sim.current_economics.total_pass_cost_bs, 38744.48, 0.1);
+        near(sim.season_diesel_shock_bs, 19989.12, 0.1);
+      });
+      test('Edge AI Offline ejecuta inferencia sin red con citas RAG verificadas', () => {
+        const res = sczEng.runEdgeInference({
+          parcel: sczData.SEED_PARCELS[0],
+          operationType: 'pulverizacion',
+          weatherNow: { wind_kmh: 19.5, temp_c: 31.5, rh_pct: 44, rain_next_4h_mm: 0 },
+          lang: 'es',
+        });
+        isTrue(res.offline_edge === true && res.verdict === 'BLOQUEO_SEGURIDAD');
+        isTrue(res.rag.citations.length === 3 && res.verification.hallucinations_detected === false);
+      });
+      test('Sistema bilingüe ES / EN tiene paridad completa de claves', () => {
+        const esKeys = Object.keys(i18n.dict.es);
+        const enKeys = Object.keys(i18n.dict.en);
+        const missingInEn = esKeys.filter((k) => !enKeys.includes(k));
+        const missingInEs = enKeys.filter((k) => !esKeys.includes(k));
+        isTrue(missingInEn.length === 0 && missingInEs.length === 0, `Faltan claves: EN(${missingInEn.join(',')}) ES(${missingInEs.join(',')})`);
+      });
+
+      results.insertAdjacentHTML('afterbegin', `<h2>${passed} aprobadas · ${failed} fallidas</h2>`);
+    })();
+  </script>
+</body>
+</html>

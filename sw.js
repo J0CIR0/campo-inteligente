@@ -1,7 +1,7 @@
 /**
  * Service Worker de CampoInteligente — Network-First con respaldo offline garantizado.
  */
-const CACHE_NAME = 'campo-inteligente-v1';
+const CACHE_NAME = 'campo-inteligente-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const STATIC_ASSETS = [
   './assets/vendor/leaflet/leaflet.js',
   './assets/bolivia-crop-faostat.js',
   './assets/crop-training.js',
+  './assets/i18n.js',
   './assets/scz-data.js',
   './assets/scz-engines.js',
   './assets/charts.js',

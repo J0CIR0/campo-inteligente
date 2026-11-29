@@ -21,6 +21,9 @@ CampoInteligente ayuda a productores pequeños y medianos de soya a estimar rend
   - Aplicación instalable como PWA (`manifest.json` + Service Worker Network-First en `sw.js`) con caché de activos locales y Leaflet empaquetado.
   - Almacenamiento real en **IndexedDB** (`assets/offline-store.js`) con parcelas, pronóstico 72 h, parámetros económicos y 18 guías RAG ANAPO/CIAT/SENASAG.
   - Evaluador directo en campo **Edge AI sin internet** (viento, calor, humedad, lluvia próx. 4 h → Delta-T Stull, guardrails físicos, aptitud logística y costo exacto), mapa SVG local de respaldo en Santa Cruz y cola de sincronización de registros pendientes hacia la bitácora.
+- **Sistema bilingüe completo Español / Inglés (`ES | EN`)**:
+  - Selector segmentado `ES | EN` en la barra superior con persistencia en `localStorage` y cookie, respaldado por el diccionario modular `assets/i18n.js` con paridad 100% verificada entre español e inglés.
+  - Traducción instantánea de toda la interfaz estática y dinámica: vistas originales de CampoInteligente (Resumen, Nueva decisión, Historial), Mapa y Decisión (capas, veredictos, guardrails, EPP, costos, citas RAG), Costos Diésel (KPIs, gráfico Canvas y tabla), y Uso Sin Internet / Modo Campo Offline.
 - Registro de campañas reales con variedad, área, rendimiento, lluvia y costo.
 - Modelo de regresión Ridge / FAOSTAT Bolivia para estimar rendimiento a partir de área, lluvia, costo y variedad.
 - Ajustes agronómicos por lluvia y temperatura.
@@ -120,3 +123,4 @@ Estas fuentes permiten comparar el clima proyectado con temporadas similares. La
 1. **Mapa y Decisión por Parcela (Santa Cruz)**: Integración del módulo geoespacial Leaflet (Satélite/OSM/Relieve/Radar NASA GPM), hidrología real ECMWF GloFAS, clima horario 72 h Open-Meteo, guardrails SENASAG/FAO Delta-T, Top 3 ventanas óptimas, respaldo técnico ANAPO/CIAT y alta de parcelas con GPS adaptado a la interfaz oscura de CampoInteligente.
 2. **Costos Diésel (Calculadora y Simulador de Shock)**: Integración del simulador determinístico de costos por pasada y campaña (Bs 9,80 → Bs 17,95 → Bs 20,57 → Bs 24,50/L), KPIs de sobrecosto y pérdida por pasada fallida, gráfico comparativo Canvas y tabla de escenarios en la vista **Costos Diésel**.
 3. **Modo Campo Offline y Uso Sin Internet (PWA + Edge AI + IndexedDB)**: Integración de `manifest.json`, Service Worker `sw.js`, almacenamiento offline en IndexedDB (`assets/offline-store.js`), interruptor **Modo Campo Offline**, respaldo de mapa SVG local, evaluador Edge AI sin red y cola de sincronización de pendientes en la vista **Uso Sin Internet**.
+4. **Sistema Bilingüe Español / Inglés (`ES | EN`) y Pruebas Automáticas**: Integración del selector segmentado `ES | EN`, diccionario modular `assets/i18n.js` con traducción completa de todos los módulos y ampliación de pruebas automáticas en `test.html` (12 pruebas cubriendo predicción, Delta-T, guardrails SENASAG, shock de diésel, Edge AI offline y paridad ES/EN).
