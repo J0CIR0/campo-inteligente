@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Pruebas CampoInteligente</title><style>body{font-family:Arial;margin:30px}#results{max-width:760px}.pass,.fail{padding:10px;margin:7px;border-radius:8px}.pass{background:#e3efcd}.fail{background:#f6d3ce}</style></head><body><h1>Pruebas automáticas</h1><p>Estas pruebas validan el modelo, validaciones y cálculos principales.</p><div id="results"></div><script src="assets/app.js"></script><script>
+<html lang="es"><head><meta charset="utf-8"><title>Pruebas CampoInteligente</title><style>body{font-family:Arial;margin:30px}#results{max-width:760px}.pass,.fail{padding:10px;margin:7px;border-radius:8px}.pass{background:#e3efcd}.fail{background:#f6d3ce}</style></head><body><h1>Pruebas automáticas</h1><p>Estas pruebas validan el modelo, validaciones, clima y cálculos principales.</p><div id="results"></div><script src="assets/crop-training.js"></script><script src="assets/app.js"></script><script>
 (() => { const api=window.CampoInteligente; const results=document.getElementById('results'); let passed=0,failed=0;
 function test(name,fn){try{fn();passed++;results.insertAdjacentHTML('beforeend',`<div class="pass">✓ ${name}</div>`)}catch(e){failed++;results.insertAdjacentHTML('beforeend',`<div class="fail">✗ ${name}<br><small>${e.message}</small></div>`)}}
 function equal(actual,expected){if(actual!==expected)throw new Error(`Se obtuvo ${actual}; se esperaba ${expected}`)}
@@ -13,6 +13,9 @@ test('El rendimiento predicho está dentro de límites agronómicos',()=>{const 
 test('El modelo ofrece confianza y entrenamiento',()=>{const model=api.trainLinearModel(api.seedRecords);isTrue(model.confidence>0&&model.confidence<=0.95);isTrue(Number.isFinite(model.predict({area:100,rainfall:950,cost:2000,variety:'intacta'})))});
 test('El intervalo de rendimiento contiene la estimación',()=>{const r=api.predictScenario({area:100,variety:'rr',rainfall:950,temperature:26,seed:60,fertilizer:420,labor:360,other:520});isTrue(r.low<=r.yield&&r.high>=r.yield)});
 test('Solución lineal resuelve un sistema simple',()=>{const x=api.solve([[2,0],[0,4]], [4,8]);isTrue(x!==null&&near(x[0],2)&&near(x[1],2))});
+test('Dataset público contiene registros de soya',()=>isTrue(api.trainingRows().length>3000));
+test('La calibración global devuelve rendimiento válido',()=>{const value=api.calibrateSoybeanYield(26,650);isTrue(value===null||value>0&&value<10)});
+test('Clima ideal recibe mayor puntaje que clima extremo',()=>{const ideal=api.weatherScore(api.cropProfiles.soybeans,26,650,650);const extreme=api.weatherScore(api.cropProfiles.soybeans,38,100,900);isTrue(ideal>extreme)});
 results.insertAdjacentHTML('afterbegin',`<h2>${passed} aprobadas · ${failed} fallidas</h2>`);
 })();
 </script></body></html>

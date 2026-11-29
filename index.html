@@ -45,10 +45,15 @@
           <h2>Datos del lote</h2>
           <div class="field-grid">
             <label>Hectáreas<input name="area" type="number" min="0.1" step="0.1" value="100" required></label>
+            <label>Cultivo<select name="crop"><option value="soybeans">Soya</option><option value="maize">Maíz</option><option value="wheat">Trigo</option><option value="rice">Arroz</option><option value="sorghum">Sorgo</option></select></label>
             <label>Variedad<select name="variety" required><option value="soya">Soya convencional</option><option value="rr">Soya RR</option><option value="intacta">Soya Intacta</option></select></label>
+            <label>Ubicación
+              <span class="coordinate-row"><input name="latitude" type="number" min="-90" max="90" step="0.0001" value="-17.78" aria-label="Latitud" required><input name="longitude" type="number" min="-180" max="180" step="0.0001" value="-63.18" aria-label="Longitud" required></span>
+            </label>
             <label>Precipitación esperada (mm)<input name="rainfall" type="number" min="100" max="2000" value="950" required></label>
             <label>Temperatura media (°C)<input name="temperature" type="number" min="10" max="45" value="26" required></label>
           </div>
+          <button id="weatherBtn" class="button secondary full" type="button">Consultar Open-Meteo y buscar mejor fecha</button>
           <h2>Plan de insumos</h2>
           <div class="field-grid">
             <label>Semilla (kg/ha)<input name="seed" type="number" min="0" step="1" value="60" required></label>
@@ -64,6 +69,7 @@
           <article class="card result-card"><p class="eyebrow">RESULTADO ESTIMADO</p><div class="yield-result"><strong id="predictedYield">—</strong><span>t/ha</span></div><div class="range" id="yieldRange">Complete los datos para calcular</div></article>
           <article class="card"><div class="cost-row"><span>Costo total estimado</span><strong id="totalCost">—</strong></div><div class="cost-row"><span>Costo por hectárea</span><strong id="costPerHa">—</strong></div><div class="cost-row"><span>Producción esperada</span><strong id="expectedProduction">—</strong></div></article>
           <article class="card advice-card"><p class="eyebrow">RECOMENDACIÓN</p><p id="recommendationText">El sistema comparará el escenario con registros históricos y la cobertura de insumos.</p></article>
+          <article class="card advice-card"><p class="eyebrow">MEJOR FECHA DE SIEMBRA</p><div id="weatherResult"><p>Consulta el pronóstico para evaluar las próximas fechas.</p></div><small id="weatherSource">Fuente: Open-Meteo</small></article>
           <button id="saveScenario" class="button secondary full" disabled>Guardar para revisión agronómica</button>
         </aside>
       </div>
@@ -91,6 +97,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
+  <script src="assets/crop-training.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

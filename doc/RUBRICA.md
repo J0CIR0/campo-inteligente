@@ -39,3 +39,18 @@ Los registros, escenarios y fecha de exportación quedan disponibles para revisi
 3. Validar el modelo con datos reales por zona.
 4. Medir MAE, RMSE y calibración por temporada.
 5. Conectar meteorología y precios actualizados.
+
+## Integración externa
+
+- Open-Meteo Forecast API para temperatura, lluvia, radiación y evapotranspiración.
+- Coordenadas configurables para cada lote.
+- Evaluación automática de las próximas fechas de siembra.
+- Resultado ordenado por nivel de recomendación y alternativas.
+- Dataset público de 3.223 registros de soya usado como referencia general.
+- Los datos locales siguen teniendo prioridad para el rendimiento por campaña.
+
+## Fuentes
+
+- Open-Meteo: https://open-meteo.com/en/docs
+- Dataset: https://github.com/Aishwarya-3092/yeild-prediction
+- Open-Meteo Weather API Terms: https://open-meteo.com/en/terms

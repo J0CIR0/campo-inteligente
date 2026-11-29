@@ -42,6 +42,34 @@ La implementación usa regresión Ridge normalizada sobre los datos históricos.
 
 Los datos iniciales son demostrativos y deben reemplazarse por registros reales. A mayor cantidad y calidad de datos, mejorará la predicción.
 
+## Integración meteorológica y decisión de siembra
+
+El formulario permite ingresar coordenadas y seleccionar el cultivo. Al usar **Consultar Open-Meteo**, la aplicación solicita un pronóstico diario de hasta 16 días con:
+
+- Temperatura media.
+- Precipitación acumulada.
+- Radiación solar.
+- Evapotranspiración FAO.
+
+El sistema evalúa ventanas de 7 días dentro del horizonte disponible y las compara con perfiles ideales por cultivo. Para soya, además, calibra una referencia de rendimiento con los registros públicos procesados en `assets/crop-training.js`.
+
+### Dataset encontrado
+
+Se incorporó el dataset público `Aishwarya-3092/yeild-prediction` desde GitHub:
+
+- Archivo original: `data/crop-yield-dataset.csv`.
+- Contiene 3.223 registros de soya con país, año, lluvia anual, temperatura media y rendimiento.
+- La versión compacta usada por el navegador está en `assets/crop-training.js`.
+- URL pública: https://github.com/Aishwarya-3092/yeild-prediction
+
+Este dataset es internacional y no contiene Bolivia. Por eso debe usarse como calibración general, no como sustituto de ensayos locales. La selección de fecha combina clima proyectado, perfiles agronómicos y datos históricos globales.
+
+### Limitaciones adicionales
+
+- Open-Meteo pronostica hasta 16 días; no garantiza la fecha óptima de la campaña completa.
+- La recomendación debe validarse con lluvia acumulada real, tipo de suelo y asesor agronómico.
+- El dataset público no reemplaza registros locales ni ensayos regionales.
+
 ## Rúbrica objetivo
 
 | Criterio | Evidencia en la solución |

@@ -221,6 +221,109 @@
 
   window.addEventListener('resize', () => { if (document.getElementById('dashboard').classList.contains('active')) drawChart(); });
 
-  window.CampoInteligente = { mean, trainLinearModel, predictScenario, validatePrediction, solve, records, seedRecords };
+  const cropProfiles = {
+    soybeans: { name: 'Soya', minTemp: 20, idealTemp: 26, maxTemp: 32, minRain: 450, idealRain: 650, maxRain: 900, cycleDays: 120 },
+    maize: { name: 'Maíz', minTemp: 18, idealTemp: 24, maxTemp: 30, minRain: 500, idealRain: 700, maxRain: 1000, cycleDays: 135 },
+    wheat: { name: 'Trigo', minTemp: 12, idealTemp: 18, maxTemp: 24, minRain: 400, idealRain: 550, maxRain: 750, cycleDays: 125 },
+    rice: { name: 'Arroz', minTemp: 20, idealTemp: 27, maxTemp: 35, minRain: 900, idealRain: 1200, maxRain: 1600, cycleDays: 130 },
+    sorghum: { name: 'Sorgo', minTemp: 21, idealTemp: 27, maxTemp: 35, minRain: 400, idealRain: 600, maxRain: 850, cycleDays: 115 }
+  };
+
+  function trainingRows() { return Array.isArray(window.CropTrainingData) ? window.CropTrainingData : []; }
+
+  function calibrateSoybeanYield(temperature, rainfall) {
+    const rows = trainingRows();
+    if (!rows.length) return null;
+    const ranked = rows.map(row => {
+      const tempDistance = Math.abs(number(row.t) - temperature);
+      const rainDistance = Math.abs(number(row.r) - rainfall) / 150;
+      const distance = tempDistance + rainDistance;
+      return { distance, yield: number(row.h) / 10000 };
+    }).sort((a, b) => a.distance - b.distance).slice(0, 40);
+    const weighted = ranked.reduce((acc, row) => { const weight = 1 / (1 + row.distance); return { sum: acc.sum + row.yield * weight, weight: acc.weight + weight }; }, { sum: 0, weight: 0 });
+    return weighted.weight ? weighted.sum / weighted.weight : null;
+  }
+
+  function weatherScore(profile, temperature, precipitation, et0 = null) {
+    let score = 100;
+    if (temperature < profile.minTemp) score -= (profile.minTemp - temperature) * 6;
+    if (temperature > profile.maxTemp) score -= (temperature - profile.maxTemp) * 6;
+    const tempDistance = Math.abs(temperature - profile.idealTemp);
+    score -= tempDistance * 3;
+
+    if (precipitation < profile.minRain) score -= (profile.minRain - precipitation) * 0.16;
+    if (precipitation > profile.maxRain) score -= (precipitation - profile.maxRain) * 0.12;
+    const rainDistance = Math.abs(precipitation - profile.idealRain);
+    score -= rainDistance * 0.025;
+
+    if (et0 && et0 > precipitation) score -= Math.min(18, (et0 - precipitation) * 0.35);
+    return Math.max(0, Math.min(100, score));
+  }
+
+  async function fetchPlantingRecommendation(latitude, longitude, cropKey) {
+    const profile = cropProfiles[cropKey] || cropProfiles.soybeans;
+    const url = new URL('https://api.open-meteo.com/v1/forecast');
+    url.search = new URLSearchParams({
+      latitude: String(latitude), longitude: String(longitude),
+      daily: 'temperature_2m_mean,precipitation_sum,shortwave_radiation_sum,et0_fao_evapotranspiration',
+      timezone: 'auto', forecast_days: '16'
+    }).toString();
+
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Open-Meteo respondió con estado ${response.status}`);
+    const weather = await response.json();
+    if (weather.error) throw new Error(weather.reason || 'No fue posible consultar Open-Meteo');
+
+    const daily = weather.daily;
+    const candidates = [];
+    for (let i = 0; i <= Math.max(0, daily.time.length - 7); i++) {
+      const window = daily.time.slice(i, i + 7);
+      if (window.length < 7) continue;
+      const temperatures = daily.temperature_2m_mean.slice(i, i + 7).filter(Number.isFinite);
+      const rains = daily.precipitation_sum.slice(i, i + 7).filter(Number.isFinite);
+      const et0 = daily.et0_fao_evapotranspiration.slice(i, i + 7).filter(Number.isFinite);
+      const meanTemp = mean(temperatures);
+      const rain7 = rains.reduce((sum, value) => sum + value, 0);
+      const rainEstimate = rain7 * (profile.cycleDays / 7);
+      const et0Total = et0.reduce((sum, value) => sum + value, 0) * (profile.cycleDays / 7);
+      const weatherMatch = weatherScore(profile, meanTemp, rainEstimate, et0Total);
+      const datasetYield = cropKey === 'soybeans' ? calibrateSoybeanYield(meanTemp, rainEstimate) : null;
+      const datasetBonus = datasetYield ? Math.min(8, datasetYield * 1.2) : 0;
+      const score = Math.round(Math.min(100, weatherMatch + datasetBonus));
+      candidates.push({ date: window[0], meanTemp, rainEstimate, et0Total, score, datasetYield });
+    }
+
+    candidates.sort((a, b) => b.score - a.score);
+    return { weather, candidates: candidates.slice(0, 5), profile, timezone: weather.timezone };
+  }
+
+  window.CampoInteligente = { mean, trainLinearModel, predictScenario, validatePrediction, solve, records, seedRecords, cropProfiles, calibrateSoybeanYield, weatherScore, fetchPlantingRecommendation, trainingRows };
+
   renderDashboard();
+
+  document.getElementById('weatherBtn').addEventListener('click', async () => {
+    const input = Object.fromEntries(new FormData(form).entries());
+    const resultBox = document.getElementById('weatherResult');
+    const source = document.getElementById('weatherSource');
+    resultBox.innerHTML = '<p>Consultando pronóstico…</p>';
+    try {
+      const recommendation = await fetchPlantingRecommendation(number(input.latitude), number(input.longitude), input.crop);
+      const best = recommendation.candidates[0];
+      if (!best) throw new Error('No hay suficientes días pronosticados');
+
+      input.rainfall = Math.round(best.rainEstimate);
+      input.temperature = Number(best.meanTemp.toFixed(1));
+      form.elements.rainfall.value = input.rainfall;
+      form.elements.temperature.value = input.temperature;
+
+      const alternatives = recommendation.candidates.slice(1, 4).map(item => `<li>${item.date}: ${item.score}% · ${item.meanTemp.toFixed(1)} °C · ${Math.round(item.rainEstimate)} mm</li>`).join('');
+      const datasetText = best.datasetYield ? `<small>Referencia del dataset: ${best.datasetYield.toFixed(2)} t/ha</small>` : '';
+      resultBox.innerHTML = `<strong>${best.date}</strong><span>${recommendation.profile.name} · ${best.score}% recomendable</span><p>${best.meanTemp.toFixed(1)} °C medios · ${Math.round(best.rainEstimate)} mm estimados por el ciclo.</p>${datasetText}<ul>${alternatives}</ul>`;
+      source.textContent = `Fuente: Open-Meteo · zona horaria ${recommendation.timezone} · dataset público para calibración`;
+      showToast('Fecha de siembra evaluada');
+    } catch (error) {
+      resultBox.innerHTML = `<p>No fue posible consultar el clima: ${error.message}</p>`;
+      source.textContent = 'Fuente: Open-Meteo';
+    }
+  });
 })();
