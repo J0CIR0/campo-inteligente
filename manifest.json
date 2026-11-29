@@ -1,0 +1,19 @@
+{
+  "name": "CampoInteligente · Santa Cruz 2026",
+  "short_name": "CampoInteligente",
+  "description": "Plataforma PWA con Mapa y Decisión satelital, Costos Diésel (Bs 20,57/L), Modelo Predictivo y Edge AI Offline para productores de Santa Cruz.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1714",
+  "theme_color": "#0d1714",
+  "orientation": "any",
+  "lang": "es-BO",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230d1714'/%3E%3Ccircle cx='96' cy='96' r='70' fill='%23c7df78'/%3E%3Ctext x='96' y='114' text-anchor='middle' font-family='Arial,sans-serif' font-size='64' font-weight='800' fill='%23142018'%3ECI%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

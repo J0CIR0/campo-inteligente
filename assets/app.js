@@ -22,7 +22,13 @@
       nav_map_decision: 'Mapa y Decisión',
       nav_diesel: 'Costos Diésel',
       nav_new: 'Nueva decisión',
+      nav_offline: 'Uso Sin Internet',
       nav_history: 'Historial',
+      status_online: 'En línea',
+      status_offline: 'Sin internet (Local)',
+      toggle_offline_btn: 'Modo Campo Offline',
+      toggle_online_btn: 'Modo Conectado',
+      sync_queue: 'Pendientes',
       export: 'Exportar',
       campaign: 'CAMPAÑA SOYA · SANTA CRUZ',
       hero_title: 'Produzca con',
@@ -192,6 +198,32 @@
       sim_th_pass: 'Costo total 1 pasada',
       sim_th_season: 'Total campaña',
       sim_th_fail: 'Pérdida si falla',
+      // Uso Sin Internet & Edge AI
+      offline_eyebrow: 'OPERACIÓN EN CAMPO SIN SEÑAL · PWA + EDGE AI',
+      offline_heading: 'Uso sin internet',
+      offline_badge: 'IndexedDB · Edge AI Local',
+      pwa_card_label: 'APP INSTALABLE (PWA)',
+      pwa_card_sub: 'Funciona sin señal móvil',
+      idb_card_label: 'DATOS GUARDADOS EN DISPOSITIVO',
+      idb_card_sub: 'Parcelas, clima 72 h y guías',
+      conn_card_label: 'CONEXIÓN ACTUAL',
+      conn_card_sub: 'Cambio automático al perder señal',
+      pending_card_label: 'PENDIENTES DE SUBIR',
+      pending_card_sub: 'Se sincronizan al volver al pueblo',
+      edge_title: 'Evaluación directa en campo sin internet',
+      edge_sub: 'Ingresa lo que ves en el chaco (viento, calor, humedad, lluvia) y decide al instante en tu dispositivo.',
+      edge_ai_badge: 'Motor local sin internet',
+      edge_wind_label: 'Viento (km/h)',
+      edge_temp_label: 'Calor (°C)',
+      edge_rh_label: 'Humedad (%)',
+      edge_rain_label: 'Lluvia próx. 4 h (mm)',
+      edge_test_btn: 'Evaluar sin internet',
+      edge_queue_btn: 'Guardar en pendientes',
+      sync_title: 'Sincronización de bitácora local',
+      sync_sub: 'Registros guardados en IndexedDB listos para consolidarse al recuperar señal.',
+      sync_now_btn: 'Subir pendientes',
+      sync_pending_heading: 'Guardados sin internet (pendientes)',
+      sync_done_heading: 'Ya sincronizados en bitácora',
     },
     en: {
       brand_subtitle: 'Decisions with more certainty',
@@ -199,7 +231,13 @@
       nav_map_decision: 'Map & Decision',
       nav_diesel: 'Diesel Costs',
       nav_new: 'New decision',
+      nav_offline: 'Offline Use',
       nav_history: 'History',
+      status_online: 'Online',
+      status_offline: 'Offline (Local)',
+      toggle_offline_btn: 'Offline Field Mode',
+      toggle_online_btn: 'Connected Mode',
+      sync_queue: 'Pending',
       export: 'Export',
       campaign: 'SOY CAMPAIGN · SANTA CRUZ',
       hero_title: 'Produce with',
@@ -369,6 +407,32 @@
       sim_th_pass: 'Total 1 pass cost',
       sim_th_season: 'Season total',
       sim_th_fail: 'Failed pass loss',
+      // Offline Use & Edge AI
+      offline_eyebrow: 'NO-SIGNAL FIELD OPERATION · PWA + EDGE AI',
+      offline_heading: 'Offline use',
+      offline_badge: 'IndexedDB · Local Edge AI',
+      pwa_card_label: 'INSTALLABLE APP (PWA)',
+      pwa_card_sub: 'Works without mobile signal',
+      idb_card_label: 'DATA SAVED ON DEVICE',
+      idb_card_sub: 'Parcels, 72 h weather & guides',
+      conn_card_label: 'CURRENT CONNECTION',
+      conn_card_sub: 'Switches automatically on signal loss',
+      pending_card_label: 'PENDING SYNC',
+      pending_card_sub: 'Syncs automatically back in town',
+      edge_title: 'Direct offline field evaluation',
+      edge_sub: 'Enter what you observe in the field (wind, temperature, humidity, rain) and get an instant on-device decision.',
+      edge_ai_badge: 'Local offline engine',
+      edge_wind_label: 'Wind (km/h)',
+      edge_temp_label: 'Temperature (°C)',
+      edge_rh_label: 'Humidity (%)',
+      edge_rain_label: 'Rain next 4 h (mm)',
+      edge_test_btn: 'Evaluate offline',
+      edge_queue_btn: 'Save to pending',
+      sync_title: 'Local field log sync',
+      sync_sub: 'Records stored in IndexedDB ready to consolidate once signal returns.',
+      sync_now_btn: 'Sync pending',
+      sync_pending_heading: 'Saved offline (pending)',
+      sync_done_heading: 'Already synced to log',
     },
   };
 
@@ -589,15 +653,258 @@
      MÓDULO SANTA CRUZ: MAPA SATELITAL + DECISIÓN POR PARCELA
      ========================================================================== */
   const sczState = {
+    fieldOfflineMode: false,
     municipalities: [],
     parcels: [],
     selectedMuniSlug: 'all',
     selectedParcelId: 1,
     weatherByMuni: {},
     lastDecision: null,
+    lastEdgeResult: null,
+    offlineBundle: null,
     radarMeta: null,
     initialized: false,
   };
+
+  function isOfflineMode() {
+    return sczState.fieldOfflineMode || !navigator.onLine;
+  }
+
+  function updateConnectionUi() {
+    const offline = isOfflineMode();
+    const pill = document.getElementById('connectionPill');
+    const label = document.getElementById('connectionLabel');
+    const toggleBtn = document.getElementById('toggleOfflineBtn');
+    const offState = document.getElementById('offlineModeState');
+
+    if (pill) {
+      pill.classList.toggle('conn-offline', offline);
+      pill.classList.toggle('conn-online', !offline);
+    }
+    if (label) {
+      label.textContent = offline ? t('status_offline') : t('status_online');
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = sczState.fieldOfflineMode ? t('toggle_online_btn') : t('toggle_offline_btn');
+      toggleBtn.classList.toggle('is-offline', sczState.fieldOfflineMode);
+    }
+    if (offState) {
+      offState.textContent = offline ? 'Offline (Edge AI)' : language === 'en' ? 'Online' : 'En línea';
+    }
+    if (sczMapEngine) {
+      sczMapEngine.setOfflineState(offline);
+    }
+  }
+
+  async function registerServiceWorker() {
+    const swLabel = document.getElementById('swStatus');
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') {
+      if (swLabel) swLabel.textContent = language === 'en' ? 'Ready (Local mode)' : 'Listo (Modo local)';
+      return;
+    }
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js');
+      if (swLabel) swLabel.textContent = reg.active ? 'Activo (Cache v1)' : language === 'en' ? 'Registered' : 'Registrado';
+    } catch (_) {
+      if (swLabel) swLabel.textContent = language === 'en' ? 'Ready (Local mode)' : 'Listo (Modo local)';
+    }
+  }
+
+  async function hydrateOfflineBundle() {
+    if (!window.SczData || !window.SczOfflineStore) return;
+    loadSczStateData();
+    const bundle = {
+      municipalities: sczState.municipalities,
+      parcels: sczState.parcels,
+      weather_by_municipality: sczState.weatherByMuni,
+      cost_parameters: window.SczData.COST_PARAMETERS,
+      rag_corpus: window.SczData.RAG_CORPUS,
+      updated_at: new Date().toISOString(),
+    };
+    sczState.offlineBundle = bundle;
+    await window.SczOfflineStore.saveOfflineBundle(bundle).catch(() => {});
+
+    const idbStats = document.getElementById('idbStats');
+    if (idbStats) {
+      const pCount = bundle.parcels.length;
+      const rCount = bundle.rag_corpus.length;
+      idbStats.textContent = language === 'en' ? `${pCount} parcels · ${rCount} RAG` : `${pCount} parcelas · ${rCount} RAG`;
+    }
+    populateEdgeParcelSelect();
+  }
+
+  function populateEdgeParcelSelect() {
+    const sel = document.getElementById('edgeParcelSelect');
+    if (!sel) return;
+    const list = sczState.offlineBundle?.parcels || sczState.parcels || [];
+    const current = sel.value;
+    sel.innerHTML = list
+      .map((p) => `<option value="${p.id}">${p.name} (${p.municipality_name}, ${Number(p.area_ha).toFixed(0)} ha)</option>`)
+      .join('');
+    if (current && list.some((p) => String(p.id) === String(current))) {
+      sel.value = current;
+    }
+  }
+
+  function runEdgeLabInference() {
+    if (!window.SczEngines || !document.getElementById('edgeResultBox')) return;
+    const isEn = language === 'en';
+    const list = sczState.offlineBundle?.parcels || sczState.parcels || [];
+    const parcelId = Number(document.getElementById('edgeParcelSelect')?.value || list[0]?.id || 1);
+    const parcel = list.find((p) => Number(p.id) === parcelId) || list[0];
+    const op = document.getElementById('edgeOpSelect')?.value || 'pulverizacion';
+
+    const res = window.SczEngines.runEdgeInference({
+      parcel,
+      operationType: op,
+      weatherNow: {
+        wind_kmh: Number(document.getElementById('edgeWind')?.value || 19.5),
+        temp_c: Number(document.getElementById('edgeTemp')?.value || 31.5),
+        rh_pct: Number(document.getElementById('edgeRh')?.value || 44),
+        rain_next_4h_mm: Number(document.getElementById('edgeRain4')?.value || 0),
+        soil_moisture: 0.28,
+      },
+      costParams: sczState.offlineBundle?.cost_parameters || window.SczData?.COST_PARAMETERS,
+      ragCorpus: sczState.offlineBundle?.rag_corpus || window.SczData?.RAG_CORPUS,
+      dieselPriceBs: Number(document.getElementById('sczDieselInput')?.value || 20.57),
+      lang: language,
+    });
+
+    sczState.lastEdgeResult = res;
+    const badgeCls = res.verdict === 'ACTUAR_AHORA' ? 'badge-go' : res.verdict === 'ESPERAR_VENTANA' ? 'badge-wait' : 'badge-stop';
+    const verdictLabel =
+      res.verdict === 'ACTUAR_AHORA' ? t('verdict_act') : res.verdict === 'ESPERAR_VENTANA' ? t('verdict_wait') : t('verdict_block');
+    const box = document.getElementById('edgeResultBox');
+    box.innerHTML = `
+      <div class="edge-result-head">
+        <span class="badge ${badgeCls}">${verdictLabel}</span>
+        <span class="muted small mono-num">${isEn ? 'Latency' : 'Latencia'}: ${res.latency_ms} ms · ${isEn ? 'Suitability' : 'Aptitud'}: ${res.edge_logistic_prob_pct}%</span>
+      </div>
+      <strong>${res.ai_guidance.headline}</strong>
+      <p class="small muted" style="margin:6px 0">${res.ai_guidance.executive_summary}</p>
+      <div class="small">
+        <strong>${isEn ? 'Pass cost' : 'Costo pasada'}:</strong> <span class="mono-num">${fmtBs(res.economics.total_pass_cost_bs)}</span> ·
+        <strong>${isEn ? 'Protected' : 'Ahorro'}:</strong> <span class="mono-num" style="color:var(--lime)">${fmtBs(res.economics.potential_savings_bs)}</span> ·
+        <strong>${isEn ? 'Guides' : 'Citas'}:</strong> ${res.ai_guidance.citations.join(', ')}
+      </div>
+    `;
+  }
+
+  async function queueFieldDecision(decisionObj, actionType = 'field_decision_log') {
+    if (!decisionObj || !window.SczOfflineStore) return;
+    const item = await window.SczOfflineStore.enqueueSyncAction(actionType, decisionObj.parcel?.id || sczState.selectedParcelId, {
+      parcel_name: decisionObj.parcel?.name || 'Parcela SCZ',
+      municipality_name: decisionObj.parcel?.municipality_name || 'Santa Cruz',
+      verdict: decisionObj.verdict,
+      operation_type: decisionObj.operation_type,
+      engine_mode: decisionObj.engine_mode,
+      savings_bs: decisionObj.economics?.potential_savings_bs || 0,
+      pass_cost_bs: decisionObj.economics?.total_pass_cost_bs || 0,
+      headline: decisionObj.ai_guidance?.headline || '',
+    });
+    await refreshSyncUi();
+    showToast(
+      language === 'en'
+        ? `Saved to IndexedDB queue (${item.client_uuid}).`
+        : `Guardado en cola IndexedDB (${item.client_uuid}).`,
+      isOfflineMode() ? 'warn' : 'ok'
+    );
+    if (!isOfflineMode()) {
+      await syncOfflineQueueNow(true);
+    }
+  }
+
+  async function refreshSyncUi() {
+    if (!window.SczOfflineStore) return;
+    const isEn = language === 'en';
+    const pending = await window.SczOfflineStore.getPendingSyncQueue().catch(() => []);
+    const synced = await window.SczOfflineStore.getSyncedLogs().catch(() => []);
+
+    const countEl = document.getElementById('syncQueueCount');
+    const statEl = document.getElementById('offlineQueueStat');
+    if (countEl) countEl.textContent = String(pending.length);
+    if (statEl) statEl.textContent = isEn ? `${pending.length} records` : `${pending.length} registros`;
+
+    const list = document.getElementById('syncQueueList');
+    if (list) {
+      list.innerHTML = pending.length
+        ? pending
+            .map(
+              (p) => `
+            <div class="history-item">
+              <div class="history-item-head">
+                <strong class="mono-num">${p.client_uuid}</strong>
+                <span class="badge badge-wait">${p.action_type}</span>
+              </div>
+              <div class="muted small mt-sm">${p.parcel_name || 'Parcela SCZ'} · ${p.payload?.verdict || '--'} · ${isEn ? 'Saved' : 'Ahorro'}: <strong class="mono-num" style="color:var(--lime)">${fmtBs(p.payload?.savings_bs)}</strong></div>
+            </div>`
+            )
+            .join('')
+        : `<p class="muted small">${isEn ? 'No pending records on this device.' : 'No hay registros pendientes en el dispositivo.'}</p>`;
+    }
+
+    const sBox = document.getElementById('syncedLogsList');
+    if (sBox) {
+      sBox.innerHTML = synced.length
+        ? synced
+            .map(
+              (l) => `
+            <div class="history-item">
+              <div class="history-item-head">
+                <strong class="mono-num">${l.client_uuid}</strong>
+                <span class="badge badge-go">SYNC OK</span>
+              </div>
+              <div class="muted small mt-sm">${l.parcel_name || 'Parcela SCZ'} (${l.action_type}) — ${l.synced_at}</div>
+            </div>`
+            )
+            .join('')
+        : `<p class="muted small">${isEn ? 'No synchronized logs yet.' : 'Aún no hay sincronizaciones registradas.'}</p>`;
+    }
+  }
+
+  async function syncOfflineQueueNow(silentEmpty = false) {
+    if (!window.SczOfflineStore) return;
+    if (isOfflineMode()) {
+      showToast(
+        language === 'en'
+          ? 'Offline Mode active: pending records will sync once connected.'
+          : 'Estás en modo Offline: la cola se sincronizará al recuperar señal.',
+        'warn'
+      );
+      return;
+    }
+    const res = await window.SczOfflineStore.syncPendingToLocalLog();
+    if (!res.synced_count) {
+      if (!silentEmpty) {
+        showToast(language === 'en' ? 'Offline queue empty — everything is synced.' : 'Cola offline vacía — todo sincronizado.');
+      }
+      await refreshSyncUi();
+      return;
+    }
+    // También reflejar registros sincronizados en las decisiones recientes de Mapa y Decisión
+    const logs = read(DECISION_LOG_KEY, []);
+    (res.items || []).forEach((it) => {
+      logs.unshift({
+        id: it.client_uuid,
+        parcel_id: it.parcel_id,
+        parcel_name: it.parcel_name,
+        municipality_name: it.payload?.municipality_name || 'Santa Cruz',
+        operation_type: it.payload?.operation_type || 'pulverizacion',
+        verdict: it.payload?.verdict || 'ESPERAR_VENTANA',
+        savings_bs: it.payload?.savings_bs || 0,
+        pass_cost_bs: it.payload?.pass_cost_bs || 0,
+        created_at: it.synced_at,
+      });
+    });
+    write(DECISION_LOG_KEY, logs.slice(0, 30));
+    renderSczRecentDecisions();
+    await refreshSyncUi();
+    showToast(
+      language === 'en'
+        ? `Synced ${res.synced_count} offline records to field log.`
+        : `Sincronizados ${res.synced_count} registros offline en bitácora.`
+    );
+  }
 
   let sczMapEngine = null;
   let fieldMap = null;
@@ -778,15 +1085,15 @@
     if (!muni) return null;
     const key = String(muni.id);
     if (sczState.weatherByMuni[key]) return sczState.weatherByMuni[key];
-    const forecast = await window.SczEngines.fetchLiveWeather72h(muni, { offline: !navigator.onLine });
+    const forecast = await window.SczEngines.fetchLiveWeather72h(muni, { offline: isOfflineMode() });
     sczState.weatherByMuni[key] = forecast;
-    // Update live temp & wind on municipality marker
     const targetMuni = sczState.municipalities.find((x) => Number(x.id) === Number(muni.id));
     if (targetMuni && forecast?.summary) {
       targetMuni.current_temp_c = forecast.summary.current_temp_c;
       targetMuni.current_wind_kmh = forecast.summary.current_wind_kmh;
       targetMuni.river_flood = forecast.river_flood;
     }
+    hydrateOfflineBundle();
     return forecast;
   }
 
@@ -812,17 +1119,26 @@
       const parcel = sczState.parcels.find((p) => Number(p.id) === parcelId) || sczState.parcels[0];
       const muni = sczState.municipalities.find((m) => Number(m.id) === Number(parcel?.municipality_id)) || sczState.municipalities[0];
       const forecast = await ensureMunicipalityWeather(muni);
+      const offline = isOfflineMode();
       const decision = window.SczEngines.analyzeParcelDecision({
         parcel,
         operationType,
         dieselPriceBs: dieselOverride,
         forecast,
-        offline: !navigator.onLine,
+        offline,
         lang: language,
       });
       sczState.lastDecision = decision;
       syncSczMap();
       renderSczDecision(decision);
+      if (offline) {
+        showToast(
+          language === 'en'
+            ? 'Decision computed locally with Edge AI Offline (0 network).'
+            : 'Decisión calculada localmente con Edge AI Offline (0 red).',
+          'warn'
+        );
+      }
     } catch (err) {
       showToast(err.message, 'err');
     } finally {
@@ -1017,8 +1333,13 @@
   async function handleToggleRadar() {
     const btn = document.getElementById('toggleRadarBtn');
     if (!sczMapEngine) return;
-    if (!navigator.onLine) {
-      showToast(language === 'en' ? 'NASA rainfall radar requires internet connection.' : 'El radar NASA requiere conexión a internet.', 'warn');
+    if (isOfflineMode()) {
+      showToast(
+        language === 'en'
+          ? 'NASA rainfall radar requires connection; Edge AI local mode is active.'
+          : 'El radar NASA requiere conexión; en modo offline se usa Edge AI local.',
+        'warn'
+      );
       return;
     }
     if (sczMapEngine.radarEnabled) {
@@ -1091,6 +1412,8 @@
     document.getElementById('npLon').value = '';
 
     populateSczParcelSelect();
+    populateEdgeParcelSelect();
+    hydrateOfflineBundle();
     syncSczMap();
     sczMapEngine?.focusParcel(created);
     showToast(language === 'en' ? `Parcel "${created.name}" saved.` : `Parcela "${created.name}" guardada.`);
@@ -1100,6 +1423,10 @@
   function saveCurrentSczDecisionToLog() {
     const d = sczState.lastDecision;
     if (!d) return;
+    if (isOfflineMode() && window.SczOfflineStore) {
+      queueFieldDecision(d, 'parcel_decision_offline');
+      return;
+    }
     const logs = read(DECISION_LOG_KEY, []);
     logs.unshift({
       id: `DEC-${Date.now()}`,
@@ -1228,6 +1555,12 @@
     if (viewId === 'predictor' && fieldMap) setTimeout(() => fieldMap.invalidateSize(), 80);
     if (viewId === 'mapDecision') setTimeout(ensureSczInitialized, 40);
     if (viewId === 'dieselCosts') setTimeout(runDieselSimulator, 40);
+    if (viewId === 'offlineHub') {
+      loadSczStateData();
+      populateEdgeParcelSelect();
+      refreshSyncUi();
+      runEdgeLabInference();
+    }
   }
 
   /* ==========================================================================
@@ -1271,6 +1604,7 @@
       language = language === 'es' ? 'en' : 'es';
       localStorage.setItem(LANGUAGE_KEY, language);
       applyTranslations();
+      updateConnectionUi();
       renderDashboard();
       if (sczState.initialized) {
         sczMapEngine?.setLanguage(language);
@@ -1282,7 +1616,55 @@
       if (document.getElementById('dieselCosts')?.classList.contains('active')) {
         runDieselSimulator();
       }
+      if (document.getElementById('offlineHub')?.classList.contains('active')) {
+        refreshSyncUi();
+        runEdgeLabInference();
+      }
     });
+
+    // Modo Campo Offline & Conectividad
+    document.getElementById('toggleOfflineBtn')?.addEventListener('click', () => {
+      sczState.fieldOfflineMode = !sczState.fieldOfflineMode;
+      updateConnectionUi();
+      showToast(
+        sczState.fieldOfflineMode
+          ? language === 'en'
+            ? 'Offline Field Mode active: working on-device with zero network.'
+            : 'Modo Campo Offline activo: trabajando en tu dispositivo sin usar red.'
+          : language === 'en'
+          ? 'Connected Mode active: Open-Meteo, NASA GPM & live satellite ready.'
+          : 'Modo Conectado activo: clima Open-Meteo, NASA GPM y satélite en vivo.',
+        sczState.fieldOfflineMode ? 'warn' : 'ok'
+      );
+      if (sczState.initialized && document.getElementById('mapDecision')?.classList.contains('active')) {
+        analyzeSczParcel();
+      }
+      if (!sczState.fieldOfflineMode) {
+        syncOfflineQueueNow(true);
+      }
+    });
+
+    window.addEventListener('online', () => {
+      updateConnectionUi();
+      syncOfflineQueueNow(true);
+    });
+    window.addEventListener('offline', () => {
+      updateConnectionUi();
+      showToast(
+        language === 'en'
+          ? 'Connection lost: local SVG map and Edge AI fallback enabled.'
+          : 'Conexión perdida: respaldo SVG y Edge AI local activados.',
+        'warn'
+      );
+    });
+
+    document.getElementById('syncBadgeBtn')?.addEventListener('click', () => switchView('offlineHub'));
+    document.getElementById('edgeRunBtn')?.addEventListener('click', runEdgeLabInference);
+    document.getElementById('edgeQueueBtn')?.addEventListener('click', () => {
+      if (!sczState.lastEdgeResult) runEdgeLabInference();
+      queueFieldDecision(sczState.lastEdgeResult, 'edge_offline_inference');
+    });
+    document.getElementById('syncNowBtn')?.addEventListener('click', () => syncOfflineQueueNow(false));
 
     // Predictor events
     const form = document.getElementById('predictionForm');
@@ -1513,9 +1895,14 @@
   }
 
   applyTranslations();
+  loadSczStateData();
   renderDashboard();
   initFieldMap();
   bindAllEvents();
+  registerServiceWorker();
+  updateConnectionUi();
+  hydrateOfflineBundle();
+  refreshSyncUi();
 
   window.CampoInteligente = {
     cropProfiles,
@@ -1527,5 +1914,6 @@
     read,
     write,
     switchView,
+    isOfflineMode,
   };
 })();

@@ -77,7 +77,21 @@ body {
 .nav-btn:hover { color: var(--ink); }
 .nav-btn.active { color: var(--ink); border-color: var(--lime); }
 
-.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.header-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.signal-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 700;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  white-space: nowrap;
+}
+.signal-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.signal-pill.conn-online { border-color: rgba(110, 231, 183, 0.35); color: var(--go); background: var(--go-bg); }
+.signal-pill.conn-online .signal-dot { background: var(--go); }
+.signal-pill.conn-offline { border-color: rgba(251, 191, 36, 0.45); color: var(--wait); background: var(--wait-bg); }
+.signal-pill.conn-offline .signal-dot { background: var(--wait); }
+.offline-toggle-btn.is-offline { background: var(--wait-bg); color: var(--wait); border-color: rgba(251, 191, 36, 0.5); }
+.sync-badge-btn { display: inline-flex; align-items: center; gap: 6px; }
+.sync-badge-btn strong { color: var(--lime); }
 .icon-button, .menu-btn {
   border: 1px solid var(--line); background: var(--panel); color: var(--ink);
   height: 40px; border-radius: 9px; cursor: pointer;
@@ -511,7 +525,38 @@ dialog form { padding: 24px; }
 }
 .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
+/* Uso Sin Internet & Edge AI */
+.edge-result-box {
+  background: var(--panel-deep);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--lime);
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 13.5px;
+}
+.edge-result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.sub-heading {
+  font-family: Manrope;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 4px 0 10px;
+}
+
 /* Responsive */
+@media (max-width: 1180px) {
+  .topbar { gap: 10px; }
+  .nav-btn { padding: 24px 8px; font-size: 12.5px; }
+  .brand small { display: none; }
+}
 @media (max-width: 1120px) {
   .scz-workbench { grid-template-columns: 1fr; }
   .split-2, .split-evidence { grid-template-columns: 1fr; }
@@ -521,6 +566,8 @@ dialog form { padding: 24px; }
 @media (max-width: 980px) {
   .topbar { min-height: 66px; }
   .menu-btn { display: flex; }
+  .offline-toggle-btn { padding: 7px 9px; font-size: 11.5px; }
+  .sync-badge-btn span { display: none; }
   .main-nav {
     position: absolute; top: 66px; left: 12px; right: 12px;
     display: flex; flex-direction: column; align-items: stretch;

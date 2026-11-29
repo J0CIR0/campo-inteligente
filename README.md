@@ -16,6 +16,11 @@ CampoInteligente ayuda a productores pequeños y medianos de soya a estimar rend
 - **Calculadora y Simulador de Costos Diésel (Bs 20,57/L)**:
   - Cálculo contable 100% determinístico por tarea (**Pulverización 5,8 L/ha**, **Siembra directa 14,5 L/ha**, **Cosecha 22,0 L/ha**), cultivo (**Soya 2,36 t/ha**, **Maíz 4,60 t/ha**), hectáreas, número de pasadas por campaña y control deslizante de precio de diésel con atajos históricos (**Antes Bs 9,80**, **Sep 2026 Bs 17,95**, **Actual Bs 20,57**, **Escenario Bs 24,50**).
   - Visualización de 4 KPIs (costo por pasada, pérdida si la pasada falla por mal clima, costo total de campaña y sobrecosto de combustible frente a Bs 9,80/L), gráfico comparativo en Canvas HTML5 y tabla comparativa por escenario.
+- **Modo Campo Offline y Uso Sin Internet (PWA + IndexedDB + Edge AI)**:
+  - Controles en la barra superior con indicador de conexión en vivo (**En línea / Sin internet**), interruptor **Modo Campo Offline / Modo Conectado** y contador de **Pendientes**.
+  - Aplicación instalable como PWA (`manifest.json` + Service Worker Network-First en `sw.js`) con caché de activos locales y Leaflet empaquetado.
+  - Almacenamiento real en **IndexedDB** (`assets/offline-store.js`) con parcelas, pronóstico 72 h, parámetros económicos y 18 guías RAG ANAPO/CIAT/SENASAG.
+  - Evaluador directo en campo **Edge AI sin internet** (viento, calor, humedad, lluvia próx. 4 h → Delta-T Stull, guardrails físicos, aptitud logística y costo exacto), mapa SVG local de respaldo en Santa Cruz y cola de sincronización de registros pendientes hacia la bitácora.
 - Registro de campañas reales con variedad, área, rendimiento, lluvia y costo.
 - Modelo de regresión Ridge / FAOSTAT Bolivia para estimar rendimiento a partir de área, lluvia, costo y variedad.
 - Ajustes agronómicos por lluvia y temperatura.
@@ -114,3 +119,4 @@ Estas fuentes permiten comparar el clima proyectado con temporadas similares. La
 
 1. **Mapa y Decisión por Parcela (Santa Cruz)**: Integración del módulo geoespacial Leaflet (Satélite/OSM/Relieve/Radar NASA GPM), hidrología real ECMWF GloFAS, clima horario 72 h Open-Meteo, guardrails SENASAG/FAO Delta-T, Top 3 ventanas óptimas, respaldo técnico ANAPO/CIAT y alta de parcelas con GPS adaptado a la interfaz oscura de CampoInteligente.
 2. **Costos Diésel (Calculadora y Simulador de Shock)**: Integración del simulador determinístico de costos por pasada y campaña (Bs 9,80 → Bs 17,95 → Bs 20,57 → Bs 24,50/L), KPIs de sobrecosto y pérdida por pasada fallida, gráfico comparativo Canvas y tabla de escenarios en la vista **Costos Diésel**.
+3. **Modo Campo Offline y Uso Sin Internet (PWA + Edge AI + IndexedDB)**: Integración de `manifest.json`, Service Worker `sw.js`, almacenamiento offline en IndexedDB (`assets/offline-store.js`), interruptor **Modo Campo Offline**, respaldo de mapa SVG local, evaluador Edge AI sin red y cola de sincronización de pendientes en la vista **Uso Sin Internet**.

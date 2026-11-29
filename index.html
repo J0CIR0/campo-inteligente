@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>CampoInteligente · Santa Cruz</title>
   <meta name="theme-color" content="#0d1714">
+  <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
@@ -26,11 +27,21 @@
       <button class="nav-btn" data-view="mapDecision" data-i18n="nav_map_decision">Mapa y Decisión</button>
       <button class="nav-btn" data-view="dieselCosts" data-i18n="nav_diesel">Costos Diésel</button>
       <button class="nav-btn" data-view="predictor" data-i18n="nav_new">Nueva decisión</button>
+      <button class="nav-btn" data-view="offlineHub" data-i18n="nav_offline">Uso Sin Internet</button>
       <button class="nav-btn" data-view="history" data-i18n="nav_history">Historial</button>
     </nav>
     <div class="header-actions">
+      <div id="connectionPill" class="signal-pill conn-online" role="status" aria-live="polite">
+        <span class="signal-dot"></span>
+        <span id="connectionLabel" data-i18n="status_online">En línea</span>
+      </div>
+      <button id="toggleOfflineBtn" class="button ghost small offline-toggle-btn" type="button" data-i18n="toggle_offline_btn">Modo Campo Offline</button>
+      <button id="syncBadgeBtn" class="button ghost small sync-badge-btn" type="button" title="Registros pendientes de sincronizar">
+        <span data-i18n="sync_queue">Pendientes</span>
+        <strong id="syncQueueCount" class="mono-num">0</strong>
+      </button>
       <button id="languageBtn" class="icon-button" type="button" aria-label="Cambiar idioma">EN</button>
-      <button id="exportBtn" class="button ghost desktop-only" type="button" data-i18n="export">Exportar</button>
+      <button id="exportBtn" class="button ghost desktop-only small" type="button" data-i18n="export">Exportar</button>
     </div>
   </header>
 
@@ -517,7 +528,109 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- VISTA 4: HISTORIAL DE CAMPAÑAS (CAMPO INTELIGENTE ORIGINAL)      -->
+    <!-- VISTA 5: USO SIN INTERNET (PWA + INDEXEDDB + EDGE AI OFFLINE)    -->
+    <!-- ================================================================ -->
+    <section id="offlineHub" class="view">
+      <div class="section-title">
+        <div>
+          <p class="eyebrow" data-i18n="offline_eyebrow">OPERACIÓN EN CAMPO SIN SEÑAL · PWA + EDGE AI</p>
+          <h1 data-i18n="offline_heading">Uso sin internet</h1>
+        </div>
+        <span class="model-badge" data-i18n="offline_badge">IndexedDB · Edge AI Local</span>
+      </div>
+
+      <div class="metric-grid">
+        <article class="metric">
+          <span data-i18n="pwa_card_label">APP INSTALABLE (PWA)</span>
+          <strong id="swStatus">Verificando...</strong>
+          <small data-i18n="pwa_card_sub">Funciona sin señal móvil</small>
+        </article>
+        <article class="metric">
+          <span data-i18n="idb_card_label">DATOS GUARDADOS EN DISPOSITIVO</span>
+          <strong id="idbStats">Cargando...</strong>
+          <small data-i18n="idb_card_sub">Parcelas, clima 72 h y guías</small>
+        </article>
+        <article class="metric accent">
+          <span data-i18n="conn_card_label">CONEXIÓN ACTUAL</span>
+          <strong id="offlineModeState">En línea</strong>
+          <small data-i18n="conn_card_sub">Cambio automático al perder señal</small>
+        </article>
+        <article class="metric">
+          <span data-i18n="pending_card_label">PENDIENTES DE SUBIR</span>
+          <strong id="offlineQueueStat" class="mono-num">0 registros</strong>
+          <small data-i18n="pending_card_sub">Se sincronizan al volver al pueblo</small>
+        </article>
+      </div>
+
+      <div class="split-2 mt-md">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="edge_title">Evaluación directa en campo sin internet</h2>
+              <p class="card-sub" data-i18n="edge_sub">Ingresa lo que ves en el chaco (viento, calor, humedad, lluvia) y decide al instante en tu dispositivo.</p>
+            </div>
+            <span class="badge badge-go" data-i18n="edge_ai_badge">Motor local sin internet</span>
+          </div>
+
+          <div class="form-grid-2">
+            <label class="field">
+              <span data-i18n="parcel_label">Parcela</span>
+              <select id="edgeParcelSelect"></select>
+            </label>
+            <label class="field">
+              <span data-i18n="sim_task_label">Tarea</span>
+              <select id="edgeOpSelect">
+                <option value="pulverizacion" data-i18n="op_pulverizacion">Pulverizar</option>
+                <option value="siembra" data-i18n="op_siembra">Sembrar</option>
+                <option value="cosecha" data-i18n="op_cosecha">Cosechar</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="edge_wind_label">Viento (km/h)</span>
+              <input id="edgeWind" type="number" step="0.5" value="19.5" class="mono-num">
+            </label>
+            <label class="field">
+              <span data-i18n="edge_temp_label">Calor (°C)</span>
+              <input id="edgeTemp" type="number" step="0.5" value="31.5" class="mono-num">
+            </label>
+            <label class="field">
+              <span data-i18n="edge_rh_label">Humedad (%)</span>
+              <input id="edgeRh" type="number" step="1" value="44" class="mono-num">
+            </label>
+            <label class="field">
+              <span data-i18n="edge_rain_label">Lluvia próx. 4 h (mm)</span>
+              <input id="edgeRain4" type="number" step="0.5" value="0.0" class="mono-num">
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button id="edgeRunBtn" type="button" class="button primary" data-i18n="edge_test_btn">Evaluar sin internet</button>
+            <button id="edgeQueueBtn" type="button" class="button ghost" data-i18n="edge_queue_btn">Guardar en pendientes</button>
+          </div>
+
+          <div id="edgeResultBox" class="edge-result-box mt-md"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="sync_title">Sincronización de bitácora local</h2>
+              <p class="card-sub" data-i18n="sync_sub">Registros guardados en IndexedDB listos para consolidarse al recuperar señal.</p>
+            </div>
+            <button id="syncNowBtn" type="button" class="button primary small" data-i18n="sync_now_btn">Subir pendientes</button>
+          </div>
+
+          <h3 class="sub-heading" data-i18n="sync_pending_heading">Guardados sin internet (pendientes)</h3>
+          <div id="syncQueueList" class="history-list"></div>
+
+          <h3 class="sub-heading mt-md" data-i18n="sync_done_heading">Ya sincronizados en bitácora</h3>
+          <div id="syncedLogsList" class="history-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 6: HISTORIAL DE CAMPAÑAS (CAMPO INTELIGENTE ORIGINAL)      -->
     <!-- ================================================================ -->
     <section id="history" class="view">
       <div class="section-title">
@@ -571,6 +684,7 @@
   <script src="assets/scz-engines.js"></script>
   <script src="assets/charts.js"></script>
   <script src="assets/map-engine.js"></script>
+  <script src="assets/offline-store.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>
