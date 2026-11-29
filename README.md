@@ -9,13 +9,17 @@ CampoInteligente ayuda a productores pequeños y medianos de soya a estimar rend
 
 ## Funcionalidades implementadas
 
+- **Mapa y Decisión por Parcela (Santa Cruz)**:
+  - Mapa satelital geoespacial real con Leaflet local (`assets/vendor/leaflet`) y capas intercambiables: **Satélite (Esri World Imagery)**, **Mapa vial (OpenStreetMap)**, **Relieve (OpenTopoMap)** y **Lluvia NASA (GPM IMERG 30 min + celdas Open-Meteo)**.
+  - Monitoreo de los 6 municipios productivos priorizados (**Montero, Warnes, San Julián, Pailón, Cuatro Cañadas y Yapacaní**), trazas de los ríos **Piraí, Grande y Yapacaní** con caudal fluvial real (**ECMWF GloFAS**) y 10 parcelas semilla + alta de nuevas parcelas con selección GPS sobre el mapa.
+  - Decisión agronómica determinística por tarea (**Pulverizar, Sembrar, Cosechar**) con diésel parametrizable (Bs 20,57/L), Top 3 ventanas óptimas de 4 horas, gráfico horario 72 h (viento, temperatura, lluvia y límite 15 km/h SENASAG), telemetría agro-meteorológica (Delta-T Stull, VPD, humedad del suelo, ET₀ FAO), guardrails físicos obligatorios + EPP SENASAG y respaldo técnico verificable (18 guías ANAPO / CIAT / SENASAG / INIAF).
 - Registro de campañas reales con variedad, área, rendimiento, lluvia y costo.
-- Modelo de regresión Ridge para estimar rendimiento a partir de área, lluvia, costo y variedad.
+- Modelo de regresión Ridge / FAOSTAT Bolivia para estimar rendimiento a partir de área, lluvia, costo y variedad.
 - Ajustes agronómicos por lluvia y temperatura.
 - Intervalos de rendimiento y nivel de confianza.
 - Cálculo de insumos, costo por hectárea y producción esperada.
 - Escenarios guardables para revisión de un asesor agronómico.
-- Persistencia local en el navegador y exportación JSON.
+- Persistencia local en el navegador y exportación JSON (campañas, escenarios, parcelas y decisiones de campo).
 - Panel de indicadores e historial con estados de revisión.
 - Interfaz adaptable para móvil y escritorio.
 - Prueba automática ejecutable en el navegador.
@@ -102,3 +106,7 @@ Estas fuentes permiten comparar el clima proyectado con temporadas similares. La
 - Debe alimentar el sistema con datos locales históricos antes de uso comercial.
 - Antes de ejecutar insumos, un profesional debe revisar la recomendación.
 - La persistencia actual es local al navegador; producción requiere API, base de datos y autenticación.
+
+## Registro de integración de avances
+
+1. **Mapa y Decisión por Parcela (Santa Cruz)**: Integración del módulo geoespacial Leaflet (Satélite/OSM/Relieve/Radar NASA GPM), hidrología real ECMWF GloFAS, clima horario 72 h Open-Meteo, guardrails SENASAG/FAO Delta-T, Top 3 ventanas óptimas, respaldo técnico ANAPO/CIAT y alta de parcelas con GPS adaptado a la interfaz oscura de CampoInteligente.

@@ -3,20 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>CampoInteligente</title>
+  <title>CampoInteligente · Santa Cruz</title>
   <meta name="theme-color" content="#0d1714">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
   <header class="topbar">
     <button id="menuBtn" class="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
-    <div class="brand"><span class="brand-mark">CI</span><div><strong>CampoInteligente</strong><small data-i18n="brand_subtitle">Decisiones con más certeza</small></div></div>
+    <div class="brand">
+      <span class="brand-mark">CI</span>
+      <div>
+        <strong>CampoInteligente</strong>
+        <small data-i18n="brand_subtitle">Decisiones con más certeza</small>
+      </div>
+    </div>
     <nav id="mainNav" class="main-nav" aria-label="Navegación principal">
       <button class="nav-btn active" data-view="dashboard" data-i18n="nav_summary">Resumen</button>
+      <button class="nav-btn" data-view="mapDecision" data-i18n="nav_map_decision">Mapa y Decisión</button>
       <button class="nav-btn" data-view="predictor" data-i18n="nav_new">Nueva decisión</button>
       <button class="nav-btn" data-view="history" data-i18n="nav_history">Historial</button>
     </nav>
@@ -27,10 +34,20 @@
   </header>
 
   <main>
+    <!-- ================================================================ -->
+    <!-- VISTA 1: RESUMEN (CAMPO INTELIGENTE ORIGINAL)                    -->
+    <!-- ================================================================ -->
     <section id="dashboard" class="view active">
       <div class="hero">
-        <div><p class="eyebrow" data-i18n="campaign">CAMPAÑA SOYA · SANTA CRUZ</p><h1><span data-i18n="hero_title">Produzca con</span> <em data-i18n="hero_emphasis">más certeza</em></h1><p data-i18n="hero_description">Estime rendimiento, costo e insumos antes de invertir.</p></div>
-        <button class="button primary" data-go="predictor" type="button"><span data-i18n="create_estimate">Crear estimación</span> <span aria-hidden="true">→</span></button>
+        <div>
+          <p class="eyebrow" data-i18n="campaign">CAMPAÑA SOYA · SANTA CRUZ</p>
+          <h1><span data-i18n="hero_title">Produzca con</span> <em data-i18n="hero_emphasis">más certeza</em></h1>
+          <p data-i18n="hero_description">Estime rendimiento, costo e insumos antes de invertir.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="button primary" data-go="mapDecision" type="button"><span data-i18n="nav_map_decision">Mapa y Decisión</span> <span aria-hidden="true">→</span></button>
+          <button class="button secondary" data-go="predictor" type="button"><span data-i18n="create_estimate">Crear estimación</span></button>
+        </div>
       </div>
 
       <div class="metric-grid">
@@ -41,26 +58,345 @@
       </div>
 
       <div class="dashboard-grid">
-        <article class="card chart-card"><div class="card-head"><div><p class="eyebrow" data-i18n="trend">TENDENCIA</p><h2 data-i18n="yield_campaign">Rendimiento por campaña</h2></div><span class="badge" data-i18n="real_data">Datos reales</span></div><canvas id="yieldChart" width="720" height="300" aria-label="Rendimiento por campaña"></canvas></article>
-        <article class="card"><div class="card-head"><div><p class="eyebrow" data-i18n="last_estimate">ÚLTIMA ESTIMACIÓN</p><h2 data-i18n="recommended_plan">Plan recomendado</h2></div></div><div id="lastRecommendation" class="recommendation empty"><p data-i18n="no_estimates">Aún no hay estimaciones.</p></div></article>
+        <article class="card chart-card">
+          <div class="card-head">
+            <div><p class="eyebrow" data-i18n="trend">TENDENCIA</p><h2 data-i18n="yield_campaign">Rendimiento por campaña</h2></div>
+            <span class="badge" data-i18n="real_data">Datos reales</span>
+          </div>
+          <canvas id="yieldChart" width="720" height="300" aria-label="Rendimiento por campaña"></canvas>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div><p class="eyebrow" data-i18n="last_estimate">ÚLTIMA ESTIMACIÓN</p><h2 data-i18n="recommended_plan">Plan recomendado</h2></div>
+          </div>
+          <div id="lastRecommendation" class="recommendation empty"><p data-i18n="no_estimates">Aún no hay estimaciones.</p></div>
+        </article>
       </div>
     </section>
 
+    <!-- ================================================================ -->
+    <!-- VISTA 2: MAPA Y DECISIÓN POR PARCELA (INTEGRADO AGROCERTEZA SCZ) -->
+    <!-- ================================================================ -->
+    <section id="mapDecision" class="view">
+      <div class="section-title">
+        <div>
+          <p class="eyebrow" data-i18n="scz_eyebrow">SANTA CRUZ · CLIMA SATELITAL Y DECISIÓN</p>
+          <h1 data-i18n="scz_map_decision_heading">Mapa y decisión por parcela</h1>
+        </div>
+        <span class="model-badge" data-i18n="scz_sources_badge">Open-Meteo · NASA GPM · GloFAS</span>
+      </div>
+
+      <!-- 4 indicadores reales de contexto Santa Cruz 2023–2026 -->
+      <div class="metric-grid">
+        <article class="metric">
+          <span data-i18n="kpi_drought_title">SEQUÍA 2023–2024</span>
+          <strong data-i18n="kpi_drought_val">−800.000 t soya</strong>
+          <small data-i18n="kpi_drought_sub">US$ 300M · 6.000 familias (ANAPO)</small>
+        </article>
+        <article class="metric">
+          <span data-i18n="kpi_flood_title">VERANO 2025–2026</span>
+          <strong data-i18n="kpi_flood_val">2,36 t/ha</strong>
+          <small data-i18n="kpi_flood_sub">21.300 ha perdidas · Piraí y Grande</small>
+        </article>
+        <article class="metric">
+          <span data-i18n="kpi_gap_title">BRECHA PRODUCTIVA</span>
+          <strong data-i18n="kpi_gap_val">−20% a −60%</strong>
+          <small data-i18n="kpi_gap_sub">Frente a vecinos (Harvard abr 2026)</small>
+        </article>
+        <article class="metric alert">
+          <span data-i18n="kpi_diesel_title">DIÉSEL NOV 2026</span>
+          <strong data-i18n="kpi_diesel_val">Bs 20,57 / L (+110%)</strong>
+          <small data-i18n="kpi_diesel_sub">Subió de Bs 9,80 → 17,95 → 20,57</small>
+        </article>
+      </div>
+
+      <div class="scz-workbench">
+        <!-- Paso 1: Mapa Satelital Real + Lluvia NASA + Hidrología GloFAS -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="map_title">1. Elige tu zona o parcela en el mapa</h2>
+              <p class="card-sub" data-i18n="map_hint">Toca un municipio o lote para ver su clima real, caudal de río y lluvia NASA.</p>
+            </div>
+            <div class="scz-layer-bar" role="group" aria-label="Capas del mapa">
+              <button type="button" class="seg-btn active" data-map-layer="satellite" data-i18n="layer_satellite">Satélite</button>
+              <button type="button" class="seg-btn" data-map-layer="osm" data-i18n="layer_osm">Mapa vial</button>
+              <button type="button" class="seg-btn" data-map-layer="topo" data-i18n="layer_topo">Relieve</button>
+              <button type="button" id="toggleRadarBtn" class="seg-btn seg-btn-radar" data-i18n="layer_radar">Lluvia NASA</button>
+            </div>
+          </div>
+
+          <div class="scz-muni-strip">
+            <button id="sczMapResetBtn" type="button" class="muni-chip active" data-i18n="map_all_btn">Ver los 6</button>
+            <div id="sczMuniQuickButtons" class="scz-muni-group"></div>
+          </div>
+
+          <div class="scz-map-stage">
+            <div id="sczLeafletMap" class="scz-leaflet-host" aria-label="Mapa satelital real de Santa Cruz"></div>
+
+            <div id="sczRadarLegend" class="scz-radar-legend hidden" aria-live="polite">
+              <div class="scz-radar-legend-title" data-i18n="radar_legend_title">Lluvia real: NASA GPM + Open-Meteo</div>
+              <div class="scz-radar-scale">
+                <span><i style="background:#38bdf8"></i> 1–5 mm</span>
+                <span><i style="background:#3b82f6"></i> 5–12 mm</span>
+                <span><i style="background:#f59e0b"></i> 12–25 mm</span>
+                <span><i style="background:#ef4444"></i> &gt;25 mm</span>
+              </div>
+            </div>
+
+            <div id="sczOfflineOverlay" class="scz-offline-overlay hidden">
+              <div class="scz-offline-tag" data-i18n="offline_map_tag">Mapa local sin señal (respaldo offline)</div>
+              <svg id="sczMapSvg" viewBox="0 0 560 400" role="img" aria-label="Mapa offline de Santa Cruz">
+                <rect x="0" y="0" width="560" height="400" fill="#0f1c17"/>
+                <path d="M32 135 Q120 75 275 95 Q325 185 302 330 Q160 350 45 300 Z" fill="#172b23" stroke="#315d4b" stroke-width="1.4"/>
+                <path d="M322 65 Q475 60 534 165 Q538 310 432 355 Q338 345 322 255 Z" fill="#1b2a20" stroke="#4a644b" stroke-width="1.4"/>
+                <text x="58" y="108" class="map-zone-label">Norte Integrado</text>
+                <text x="372" y="54" class="map-zone-label">Zona Este</text>
+                <path d="M88 368 Q108 290 124 218 Q144 145 170 55" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+                <text x="26" y="384" class="map-river-label">Río Yapacaní</text>
+                <path d="M214 374 Q248 302 248 228 Q242 145 276 48" fill="none" stroke="#0ea5e9" stroke-width="3.6" stroke-linecap="round"/>
+                <text x="174" y="386" class="map-river-label">Río Piraí</text>
+                <path d="M332 372 Q350 268 370 185 Q390 110 416 38" fill="none" stroke="#60a5fa" stroke-width="4" stroke-linecap="round"/>
+                <text x="294" y="386" class="map-river-label">Río Grande</text>
+                <g id="sczMapNodes"></g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="scz-map-footer">
+            <div id="sczMapInfo" class="scz-map-info">Cargando zonas productivas...</div>
+            <div class="scz-hydro-box">
+              <span class="scz-hydro-title" data-i18n="hydro_title">Nivel real de río (ECMWF GloFAS)</span>
+              <strong id="sczHydroReading" class="mono-num">Consultando...</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- Paso 2 y 3: Selección de parcela/tarea + Veredicto inmediato -->
+        <div class="scz-dispatch-col">
+          <article class="card">
+            <div class="card-head">
+              <h2 data-i18n="select_parcel">2. Elige parcela y tarea</h2>
+              <button id="openNewParcelBtn" type="button" class="button ghost small" data-i18n="new_parcel_btn">+ Agregar parcela</button>
+            </div>
+
+            <form id="newParcelForm" class="new-parcel-drawer hidden" novalidate>
+              <div class="drawer-head">
+                <h3 data-i18n="new_parcel_title">Nueva parcela</h3>
+                <span id="npGpsHint" class="mono-num small muted" data-i18n="gps_hint">Opcional: toca el mapa para fijar GPS</span>
+              </div>
+              <input id="npLat" type="hidden" value="">
+              <input id="npLon" type="hidden" value="">
+              <div class="form-grid-2">
+                <label class="field">
+                  <span data-i18n="parcel_name">Nombre del lote</span>
+                  <input id="npName" type="text" required placeholder="Ej. Lote San Isidro">
+                </label>
+                <label class="field">
+                  <span data-i18n="municipality">Municipio</span>
+                  <select id="npMuni" required></select>
+                </label>
+                <label class="field">
+                  <span data-i18n="crop">Cultivo</span>
+                  <select id="npCrop">
+                    <option value="soya" data-i18n="crop_soy">Soya</option>
+                    <option value="maiz" data-i18n="crop_maize">Maíz</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="hectares">Hectáreas</span>
+                  <input id="npArea" type="number" min="1" max="2000" step="0.5" value="35" required>
+                </label>
+                <label class="field">
+                  <span data-i18n="soil_label">Suelo</span>
+                  <select id="npSoil">
+                    <option value="franco_arcilloso">Franco-arcilloso</option>
+                    <option value="franco_limoso">Franco-limoso</option>
+                    <option value="franco_arenoso">Franco-arenoso</option>
+                    <option value="arcilloso_pesado">Arcilloso pesado</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="phenology_label">Etapa del cultivo</span>
+                  <input id="npPhenology" type="text" value="R3 (Inicio de vaina)">
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="button primary small" data-i18n="save_parcel">Guardar parcela</button>
+                <button type="button" id="npCancelBtn" class="button ghost small" data-i18n="cancel">Cancelar</button>
+              </div>
+            </form>
+
+            <div class="field">
+              <span data-i18n="select_operation">¿Qué tarea vas a hacer?</span>
+              <div class="op-pill-group" role="group" aria-label="Elegir tarea">
+                <button type="button" class="op-pill active" data-op-btn="pulverizacion" data-i18n="op_pulverizacion">Pulverizar</button>
+                <button type="button" class="op-pill" data-op-btn="siembra" data-i18n="op_siembra">Sembrar</button>
+                <button type="button" class="op-pill" data-op-btn="cosecha" data-i18n="op_cosecha">Cosechar</button>
+              </div>
+            </div>
+
+            <div class="scz-selector-grid mt-sm">
+              <label class="field">
+                <span data-i18n="parcel_label">Parcela</span>
+                <select id="sczParcelSelect" aria-label="Seleccionar parcela"></select>
+              </label>
+              <label class="field">
+                <span data-i18n="diesel_override_label">Diésel (Bs/L)</span>
+                <input id="sczDieselInput" type="number" min="5" max="50" step="0.01" value="20.57" class="mono-num">
+              </label>
+              <select id="sczOperationSelect" class="sr-only" aria-label="Operación">
+                <option value="pulverizacion">Pulverización</option>
+                <option value="siembra">Siembra</option>
+                <option value="cosecha">Cosecha</option>
+              </select>
+            </div>
+
+            <div id="sczParcelMeta" class="scz-parcel-specs mt-sm"></div>
+
+            <button id="sczAnalyzeBtn" type="button" class="button primary full mt-sm" data-i18n="analyze_btn">Ver recomendación</button>
+          </article>
+
+          <article id="sczVerdictCard" class="card verdict-card">
+            <div class="verdict-top">
+              <span id="sczVerdictPill" class="verdict-stamp">ANALIZANDO...</span>
+              <div class="verdict-meta-row">
+                <span id="sczEngineBadge" class="badge badge-soft">IA + Guías</span>
+                <span id="sczWeatherBadge" class="badge badge-hydro">Open-Meteo</span>
+                <span><span data-i18n="confidence_label">Certeza</span> <strong id="sczConfidence" class="mono-num">--%</strong></span>
+              </div>
+            </div>
+
+            <h2 id="sczDecisionHeadline" class="verdict-headline">Consultando clima real de la parcela...</h2>
+            <p id="sczDecisionSummary" class="verdict-summary"></p>
+
+            <div class="quick-3">
+              <div class="quick-cell">
+                <span data-i18n="qn_window_label">Mejor horario</span>
+                <strong id="sczQnWindow">--</strong>
+              </div>
+              <div class="quick-cell">
+                <span data-i18n="qn_cost_label">Costo 1 pasada</span>
+                <strong id="sczQnCost" class="mono-num">--</strong>
+              </div>
+              <div class="quick-cell quick-cell-go">
+                <span data-i18n="qn_savings_label">Dinero protegido</span>
+                <strong id="sczQnSavings" class="mono-num">--</strong>
+              </div>
+            </div>
+
+            <div class="action-band">
+              <strong data-i18n="recommended_action_label">Qué hacer:</strong>
+              <span id="sczDecisionAction">--</span>
+            </div>
+
+            <ul id="sczDecisionSteps" class="field-steps"></ul>
+
+            <div class="verdict-footer">
+              <button id="sczSaveLogBtn" type="button" class="button secondary small" data-i18n="save_field_log_btn">Guardar en bitácora</button>
+              <span id="sczDecisionTiming" class="mono-num small muted"></span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Horarios recomendados + Gráfico horario 72h -->
+      <article class="card mt-md">
+        <div class="card-head">
+          <div>
+            <h3 data-i18n="top_windows_title">Mejores horarios en las próximas 72 horas</h3>
+            <p class="card-sub" data-i18n="weather_chart_title">Evolución de viento, calor y lluvia (Open-Meteo en vivo)</p>
+          </div>
+          <div class="chart-legend">
+            <span class="leg-item"><i class="leg-swatch sw-wind"></i><span data-i18n="leg_wind">Viento</span></span>
+            <span class="leg-item"><i class="leg-swatch sw-temp"></i><span data-i18n="leg_temp">Calor (°C)</span></span>
+            <span class="leg-item"><i class="leg-swatch sw-rain"></i><span data-i18n="leg_rain">Lluvia</span></span>
+            <span class="leg-item"><i class="leg-swatch sw-limit"></i><span data-i18n="leg_limit">Máx. viento 15 km/h</span></span>
+          </div>
+        </div>
+        <div id="sczTopWindows" class="windows-strip"></div>
+        <div class="chart-frame mt-sm">
+          <canvas id="sczWeatherChart" width="1120" height="250" aria-label="Pronóstico 72 horas"></canvas>
+        </div>
+        <div id="sczWeatherStrip" class="telemetry-strip"></div>
+      </article>
+
+      <!-- Costos exactos + Chequeo de seguridad -->
+      <div class="split-2 mt-md">
+        <article class="card">
+          <div class="card-head">
+            <h3 data-i18n="cost_panel_title">Costo exacto de la operación (Diésel Bs 20,57/L)</h3>
+            <span class="badge" data-i18n="exact_math_badge">Cálculo exacto (NO IA)</span>
+          </div>
+          <div id="sczCostBreakdown"></div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h3 data-i18n="guardrail_panel_title">Chequeo de seguridad en campo</h3>
+            <span class="badge badge-stop" data-i18n="hard_rule_badge">Regla física obligatoria</span>
+          </div>
+          <div id="sczGuardrailsBody"></div>
+        </article>
+      </div>
+
+      <!-- Respaldo técnico RAG + Últimas decisiones -->
+      <div class="split-evidence mt-md">
+        <article class="card">
+          <div class="card-head">
+            <h3 data-i18n="rag_panel_title">Respaldo técnico verificado (ANAPO / CIAT / SENASAG)</h3>
+            <span id="sczHallucinationBadge" class="badge badge-go">0% alucinaciones</span>
+          </div>
+          <div id="sczRagCitations" class="rag-list"></div>
+        </article>
+        <aside class="card">
+          <div class="card-head">
+            <h3 data-i18n="recent_history_title">Últimas decisiones guardadas</h3>
+          </div>
+          <div id="sczRecentDecisions" class="history-list">
+            <p class="muted small" data-i18n="no_recent_decisions">Sin decisiones guardadas aún.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 3: MODELO PREDICTIVO (CAMPO INTELIGENTE ORIGINAL)          -->
+    <!-- ================================================================ -->
     <section id="predictor" class="view">
-      <div class="section-title"><div><p class="eyebrow" data-i18n="predictive_model">MODELO PREDICTIVO</p><h1 data-i18n="field_decision">Decisión para el campo</h1></div><span class="model-badge" data-i18n="model_active">Modelo activo</span></div>
+      <div class="section-title">
+        <div><p class="eyebrow" data-i18n="predictive_model">MODELO PREDICTIVO</p><h1 data-i18n="field_decision">Decisión para el campo</h1></div>
+        <span class="model-badge" data-i18n="model_active">Modelo activo</span>
+      </div>
       <div class="predictor-grid">
         <form id="predictionForm" class="card form-card" novalidate>
           <div class="form-section">
             <div class="section-heading"><span>01</span><h2 data-i18n="lot_data">Datos del lote</h2></div>
             <div class="crop-grid">
-              <label class="select-field"><span data-i18n="crop">Tipo de cultivo</span><select name="crop" required><option value="soybeans" data-i18n="crop_soy">Soya</option><option value="maize" data-i18n="crop_maize">Maíz</option><option value="wheat" data-i18n="crop_wheat">Trigo</option><option value="rice" data-i18n="crop_rice">Arroz</option><option value="sorghum" data-i18n="crop_sorghum">Sorgo</option></select></label>
-              <label class="area-field"><span data-i18n="hectares">Hectáreas</span><output id="areaOutput">100 ha</output><input id="areaRange" name="area" type="range" min="1" max="1000" step="1" value="100"><div class="range-limits"><span>1 ha</span><span>1.000 ha</span></div></label>
+              <label class="select-field">
+                <span data-i18n="crop">Tipo de cultivo</span>
+                <select name="crop" required>
+                  <option value="soybeans" data-i18n="crop_soy">Soya</option>
+                  <option value="maize" data-i18n="crop_maize">Maíz</option>
+                  <option value="wheat" data-i18n="crop_wheat">Trigo</option>
+                  <option value="rice" data-i18n="crop_rice">Arroz</option>
+                  <option value="sorghum" data-i18n="crop_sorghum">Sorgo</option>
+                </select>
+              </label>
+              <label class="area-field">
+                <span data-i18n="hectares">Hectáreas</span>
+                <output id="areaOutput">100 ha</output>
+                <input id="areaRange" name="area" type="range" min="1" max="1000" step="1" value="100">
+                <div class="range-limits"><span>1 ha</span><span>1.000 ha</span></div>
+              </label>
             </div>
           </div>
 
           <div class="form-section">
             <div class="section-heading"><span>02</span><h2 data-i18n="location">Ubicación del lote</h2></div>
-            <div class="map-toolbar"><button id="locateBtn" class="button secondary small" type="button" data-i18n="use_location">Usar mi ubicación</button><div><strong id="coordinatesLabel">-17.7833, -63.1821</strong><small data-i18n="click_map">Toca el mapa para cambiar</small></div></div>
+            <div class="map-toolbar">
+              <button id="locateBtn" class="button secondary small" type="button" data-i18n="use_location">Usar mi ubicación</button>
+              <div><strong id="coordinatesLabel">-17.7833, -63.1821</strong><small data-i18n="click_map">Toca el mapa para cambiar</small></div>
+            </div>
             <div id="fieldMap" aria-label="Mapa del lote"></div>
             <input type="hidden" name="latitude" value="-17.7833"><input type="hidden" name="longitude" value="-63.1821">
           </div>
@@ -70,25 +406,68 @@
         </form>
 
         <aside class="results-column">
-          <article class="card result-card"><p class="eyebrow" data-i18n="estimated_result">RESULTADO ESTIMADO</p><div class="yield-result"><strong id="predictedYield">—</strong><span>t/ha</span></div><div class="range" id="yieldRange" data-i18n="complete_data">Complete los datos para calcular</div></article>
-          <article class="card"><div class="cost-row"><span data-i18n="total_cost">Costo total estimado</span><strong id="totalCost">—</strong></div><div class="cost-row"><span data-i18n="cost_per_ha">Costo por hectárea</span><strong id="costPerHa">—</strong></div><div class="cost-row"><span data-i18n="expected_production">Producción esperada</span><strong id="expectedProduction">—</strong></div></article>
-          <article class="card inputs-card"><p class="eyebrow" data-i18n="recommended_inputs">INSUMOS RECOMENDADOS</p><div id="inputsList" class="inputs-list"><p data-i18n="awaiting_analysis">A la espera del análisis.</p></div></article>
-          <article class="card advice-card"><p class="eyebrow" data-i18n="recommendation">RECOMENDACIÓN</p><p id="recommendationText" data-i18n="recommendation_placeholder">El modelo analizará clima, ubicación y datos nacionales.</p></article>
-          <article class="card advice-card planting-card"><p class="eyebrow" data-i18n="best_date">MEJOR FECHA DE SIEMBRA</p><div id="weatherResult"><p data-i18n="consult_forecast">Consulta el pronóstico para evaluar las próximas fechas.</p></div><small id="weatherSource">Fuente: Open-Meteo</small></article>
+          <article class="card result-card">
+            <p class="eyebrow" data-i18n="estimated_result">RESULTADO ESTIMADO</p>
+            <div class="yield-result"><strong id="predictedYield">—</strong><span>t/ha</span></div>
+            <div class="range" id="yieldRange" data-i18n="complete_data">Complete los datos para calcular</div>
+          </article>
+          <article class="card">
+            <div class="cost-row"><span data-i18n="total_cost">Costo total estimado</span><strong id="totalCost">—</strong></div>
+            <div class="cost-row"><span data-i18n="cost_per_ha">Costo por hectárea</span><strong id="costPerHa">—</strong></div>
+            <div class="cost-row"><span data-i18n="expected_production">Producción esperada</span><strong id="expectedProduction">—</strong></div>
+          </article>
+          <article class="card inputs-card">
+            <p class="eyebrow" data-i18n="recommended_inputs">INSUMOS RECOMENDADOS</p>
+            <div id="inputsList" class="inputs-list"><p data-i18n="awaiting_analysis">A la espera del análisis.</p></div>
+          </article>
+          <article class="card advice-card">
+            <p class="eyebrow" data-i18n="recommendation">RECOMENDACIÓN</p>
+            <p id="recommendationText" data-i18n="recommendation_placeholder">El modelo analizará clima, ubicación y datos nacionales.</p>
+          </article>
+          <article class="card advice-card planting-card">
+            <p class="eyebrow" data-i18n="best_date">MEJOR FECHA DE SIEMBRA</p>
+            <div id="weatherResult"><p data-i18n="consult_forecast">Consulta el pronóstico para evaluar las próximas fechas.</p></div>
+            <small id="weatherSource">Fuente: Open-Meteo</small>
+          </article>
           <button id="saveScenario" class="button secondary full" type="button" disabled data-i18n="save_review">Guardar para revisión agronómica</button>
         </aside>
       </div>
     </section>
 
+    <!-- ================================================================ -->
+    <!-- VISTA 4: HISTORIAL DE CAMPAÑAS (CAMPO INTELIGENTE ORIGINAL)      -->
+    <!-- ================================================================ -->
     <section id="history" class="view">
-      <div class="section-title"><div><p class="eyebrow" data-i18n="real_records">REGISTROS REALES</p><h1 data-i18n="campaign_history">Historial de campañas</h1></div><button id="addRecordBtn" class="button secondary" type="button" data-i18n="register_campaign">Registrar campaña</button></div>
-      <div class="card table-card"><div class="table-wrap"><table><thead><tr><th data-i18n="table_campaign">Campaña</th><th data-i18n="table_crop">Cultivo</th><th data-i18n="table_area">Área (ha)</th><th data-i18n="table_yield">Rendimiento</th><th data-i18n="table_cost">Costo real/ha</th><th data-i18n="table_status">Estado</th></tr></thead><tbody id="historyTable"></tbody></table></div></div>
+      <div class="section-title">
+        <div><p class="eyebrow" data-i18n="real_records">REGISTROS REALES</p><h1 data-i18n="campaign_history">Historial de campañas</h1></div>
+        <button id="addRecordBtn" class="button secondary" type="button" data-i18n="register_campaign">Registrar campaña</button>
+      </div>
+      <div class="card table-card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="table_campaign">Campaña</th>
+                <th data-i18n="table_crop">Cultivo</th>
+                <th data-i18n="table_area">Área (ha)</th>
+                <th data-i18n="table_yield">Rendimiento</th>
+                <th data-i18n="table_cost">Costo real/ha</th>
+                <th data-i18n="table_status">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
   </main>
 
   <dialog id="recordDialog">
     <form id="recordForm" method="dialog">
-      <div class="dialog-head"><div><p class="eyebrow" data-i18n="new_record">NUEVO REGISTRO</p><h2 data-i18n="real_result">Resultado real de campaña</h2></div><button type="button" class="icon-btn" id="closeDialog" aria-label="Cerrar">×</button></div>
+      <div class="dialog-head">
+        <div><p class="eyebrow" data-i18n="new_record">NUEVO REGISTRO</p><h2 data-i18n="real_result">Resultado real de campaña</h2></div>
+        <button type="button" class="icon-btn" id="closeDialog" aria-label="Cerrar">×</button>
+      </div>
       <div class="field-grid">
         <label><span data-i18n="campaign_label">Campaña</span><input name="season" value="2026" required></label>
         <label><span data-i18n="crop">Cultivo</span><select name="crop"><option value="soybeans">Soya</option><option value="maize">Maíz</option><option value="wheat">Trigo</option><option value="rice">Arroz</option><option value="sorghum">Sorgo</option></select></label>
@@ -101,10 +480,15 @@
     </form>
   </dialog>
 
-  <div id="toast" class="toast" role="status"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script src="assets/bolivia-crop-faostat.js"></script>
   <script src="assets/crop-training.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets/vendor/leaflet/leaflet.js"></script>
+  <script src="assets/scz-data.js"></script>
+  <script src="assets/scz-engines.js"></script>
+  <script src="assets/charts.js"></script>
+  <script src="assets/map-engine.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>
